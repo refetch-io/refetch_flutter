@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -10,6 +9,7 @@ import '../../../core/push/push_providers.dart';
 import '../../../core/push/push_topic.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/inset_section.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Notification controls in the account page: the OS permission state plus a
 /// per-topic enable/disable switch. Each switch subscribes/unsubscribes the
@@ -127,7 +127,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
       children: [
         if (!_permissionGranted)
           SectionRow(
-            icon: LucideIcons.bellOff,
+            icon: AppIcons.of(context).notificationsOff,
             title: 'Allow notifications',
             onTap: _grantPermission,
           ),

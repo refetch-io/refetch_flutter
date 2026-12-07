@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../domain/post.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// One story row in a feed list (refetch.io `PostRow`): optional rank, vote
 /// control, favicon, title, and a meta line with comments and share. Tapping
@@ -158,7 +158,7 @@ class _MetaLine extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Icon(LucideIcons.messageCircle, size: 13, color: c.labelTertiary),
+        Icon(AppIcons.of(context).comment, size: 13, color: c.labelTertiary),
         const SizedBox(width: 4),
         Text(
           '${post.countComments}',
@@ -176,7 +176,11 @@ class _MetaLine extends ConsumerWidget {
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 36, height: 24),
-            icon: Icon(LucideIcons.share, size: 15, color: c.labelTertiary),
+            icon: Icon(
+              AppIcons.of(context).share,
+              size: 15,
+              color: c.labelTertiary,
+            ),
             onPressed: () =>
                 shareStory(buttonContext, ref, post, source: source),
           ),

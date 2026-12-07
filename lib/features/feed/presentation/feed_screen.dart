@@ -1,8 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/platform.dart';
 import '../../../core/theme/app_theme.dart';
@@ -10,9 +8,9 @@ import '../../../core/widgets/refetch_logo.dart';
 import '../data/feed_repository.dart';
 import 'feed_list.dart';
 
-/// Home screen: the Refetch wordmark, the four feed tabs (Top / New / Show /
-/// Mines), and actions for submitting and the account. The tabs are a
-/// segmented control on Apple platforms and Material tabs elsewhere.
+/// Home screen: the Refetch wordmark and the four feed tabs (Top / New /
+/// Show / Mines), a segmented control on Apple platforms and Material tabs
+/// elsewhere.
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
 
@@ -26,21 +24,6 @@ class FeedScreen extends StatelessWidget {
           centerTitle: false,
           titleSpacing: AppSpace.l,
           title: const RefetchLogo(height: 24),
-          actions: [
-            IconButton(
-              tooltip: 'Submit a story',
-              icon: Icon(LucideIcons.squarePen, size: apple ? 24 : 22),
-              onPressed: () => context.push('/submit'),
-            ),
-            // Account works signed out too: it offers sign-in and holds the
-            // analytics switch, which signed-out people need as well.
-            IconButton(
-              tooltip: 'Account',
-              icon: Icon(LucideIcons.circleUserRound, size: apple ? 26 : 24),
-              onPressed: () => context.push('/profile'),
-            ),
-            const SizedBox(width: AppSpace.xxs),
-          ],
           bottom: apple ? const _FeedSegments() : const _FeedTabs(),
         ),
         body: TabBarView(

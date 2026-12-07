@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/platform.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_icons.dart';
 
 /// An inset grouped list section, as in iOS Settings: an optional caption,
 /// rows on one rounded card with hairlines between, and a footnote.
@@ -142,7 +142,7 @@ class SectionRow extends StatelessWidget {
             ] else if (onTap != null && !destructive) ...[
               const SizedBox(width: AppSpace.s),
               Icon(
-                LucideIcons.chevronRight,
+                AppIcons.of(context).chevron,
                 size: isApple(context) ? 16 : 20,
                 color: c.labelQuaternary,
               ),

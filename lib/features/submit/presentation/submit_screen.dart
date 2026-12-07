@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +12,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/inset_section.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/submit_repository.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Share a story, as on refetch.io: a link and a title, plus an optional note
 /// that becomes the first comment of the discussion.
@@ -64,7 +64,11 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
           ),
         ),
       );
-      if (mounted) router.pushReplacement('/thread/$id');
+      _formKey.currentState?.reset();
+      for (final field in [_title, _url, _note]) {
+        field.clear();
+      }
+      router.go('/thread/$id');
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
@@ -92,7 +96,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
           SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
-              icon: LucideIcons.squarePen,
+              icon: AppIcons.of(context).compose,
               title: 'Share a story',
               message: 'Sign in to share links with the community.',
               action: FilledButton(

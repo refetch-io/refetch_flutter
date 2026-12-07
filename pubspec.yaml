@@ -9,7 +9,6 @@ environment:
 dependencies:
   appwrite: ^28.6.1
   cupertino_icons: ^1.0.8
-  lucide_icons_flutter: ^4.0.2
   flutter:
     sdk: flutter
   flutter_local_notifications: ^22.3.1

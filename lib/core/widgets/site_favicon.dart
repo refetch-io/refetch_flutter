@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
+import '../theme/app_icons.dart';
 
 /// Displays the favicon for a domain using Appwrite's avatars favicon endpoint,
 /// falling back to a generic icon when it can't be loaded.
@@ -56,7 +57,7 @@ class _Fallback extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
       ),
       child: Icon(
-        Icons.public,
+        AppIcons.of(context).globe,
         size: size * 0.6,
         color: scheme.onSurfaceVariant,
       ),

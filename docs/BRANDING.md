@@ -84,7 +84,7 @@ DESIGN.md › Typography and the live CSS `--font-display` / `--font-sans`:
   pill buttons (`rounded-full`).
 - Stories sit in one rounded grouped list with inset hairlines (DESIGN.md:
   "Grouped, not boxed"); ranks on Top and Show, the first three in brand.
-- Icons: **Lucide**, as on the site (`lucide_icons_flutter`).
+- Icons: each platform's own set, as in Beep: Cupertino (SF Symbols style) on iOS, Material elsewhere (`AppIcons`).
 - Inputs follow the site's `Input`: `fill-secondary` at rest, the surface and a
   `brand` @ 40% border when focused; labels above them follow `Field`
   (footnote, semibold, `label-secondary`). Section captions follow

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,6 +17,7 @@ import '../../vote/presentation/vote_controller.dart';
 import '../data/feed_repository.dart';
 import '../domain/post.dart';
 import 'post_card.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// A paginated, pull-to-refresh list for a single [FeedTab].
 ///
@@ -167,7 +167,7 @@ class _FeedListState extends ConsumerState<FeedList>
 
     if (widget.tab.requiresAuth && ref.watch(currentUserProvider) == null) {
       return EmptyState(
-        icon: LucideIcons.lock,
+        icon: AppIcons.of(context).lock,
         title: 'Your stories live here',
         message: 'Sign in to see the stories you have shared.',
         action: FilledButton(
@@ -193,16 +193,16 @@ class _FeedListState extends ConsumerState<FeedList>
             hasScrollBody: false,
             child: widget.tab == FeedTab.mines
                 ? EmptyState(
-                    icon: LucideIcons.squarePen,
+                    icon: AppIcons.of(context).compose,
                     title: 'Nothing shared yet',
                     message: 'Stories you submit will show up here.',
                     action: FilledButton(
-                      onPressed: () => context.push('/submit'),
+                      onPressed: () => context.go('/submit'),
                       child: const Text('Submit a story'),
                     ),
                   )
                 : EmptyState(
-                    icon: LucideIcons.newspaper,
+                    icon: AppIcons.of(context).news,
                     title: 'No stories right now',
                     message: 'Pull down to check again in a bit.',
                   ),
@@ -304,7 +304,9 @@ class _ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = errorKind(error);
     return EmptyState(
-      icon: kind == 'network' ? LucideIcons.wifiOff : LucideIcons.circleAlert,
+      icon: kind == 'network'
+          ? AppIcons.of(context).offline
+          : AppIcons.of(context).error,
       title: kind == 'network' ? "You're offline" : "Couldn't load stories",
       message: messageForError(
         error,

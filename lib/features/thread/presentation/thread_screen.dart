@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +23,7 @@ import '../data/thread_repository.dart';
 import '../domain/comment.dart';
 import 'comment_tile.dart';
 import 'thread_controller.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// A story with its comment thread and a comment composer.
 class ThreadScreen extends ConsumerWidget {
@@ -57,7 +57,7 @@ class ThreadScreen extends ConsumerWidget {
             Builder(
               builder: (buttonContext) => IconButton(
                 tooltip: 'Share',
-                icon: Icon(LucideIcons.share, size: 22),
+                icon: Icon(AppIcons.of(context).share, size: 22),
                 onPressed: () => shareStory(
                   buttonContext,
                   ref,
@@ -76,7 +76,7 @@ class ThreadScreen extends ConsumerWidget {
       floatingActionButton: !apple && async.hasValue
           ? FloatingActionButton.extended(
               onPressed: compose,
-              icon: Icon(LucideIcons.messageCircle, size: 20),
+              icon: Icon(AppIcons.of(context).comment, size: 20),
               label: const Text('Comment'),
             )
           : null,
@@ -85,8 +85,8 @@ class ThreadScreen extends ConsumerWidget {
             const Center(child: CircularProgressIndicator.adaptive()),
         error: (error, _) => EmptyState(
           icon: errorKind(error) == 'network'
-              ? LucideIcons.wifiOff
-              : LucideIcons.circleAlert,
+              ? AppIcons.of(context).offline
+              : AppIcons.of(context).error,
           title: "Couldn't load this story",
           message: messageForError(
             error,
@@ -289,7 +289,7 @@ class _PostHeader extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () =>
                     openArticle(context, ref, post, source: 'thread'),
-                icon: Icon(LucideIcons.externalLink, size: 18),
+                icon: Icon(AppIcons.of(context).openExternal, size: 18),
                 label: const Text('Read article'),
               ),
             ),
@@ -317,7 +317,7 @@ class _CommentsSection extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 24),
         child: EmptyState(
-          icon: LucideIcons.messagesSquare,
+          icon: AppIcons.of(context).comments,
           title: 'No comments yet',
           message: 'Start the conversation.',
         ),
@@ -397,7 +397,7 @@ class _CommentComposerState extends State<_CommentComposer> {
             else
               IconButton(
                 tooltip: 'Close',
-                icon: Icon(LucideIcons.x),
+                icon: Icon(AppIcons.of(context).close),
                 onPressed: navigator.pop,
               ),
             const SizedBox(width: AppSpace.s),
@@ -499,7 +499,7 @@ class _CommentBar extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      LucideIcons.messageCircle,
+                      AppIcons.of(context).comment,
                       size: 18,
                       color: c.labelTertiary,
                     ),

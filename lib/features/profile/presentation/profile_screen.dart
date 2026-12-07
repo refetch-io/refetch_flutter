@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +8,7 @@ import '../../../core/widgets/inset_section.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../settings/presentation/notification_settings.dart';
 import '../../settings/presentation/privacy_settings.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Account screen: who is signed in, notification and privacy settings, and
 /// signing out, as inset grouped sections; a sign-in prompt when signed out.
@@ -32,7 +32,7 @@ class ProfileScreen extends ConsumerWidget {
                   footer: 'Sign in to vote, comment and get replies.',
                   children: [
                     SectionRow(
-                      icon: LucideIcons.userRound,
+                      icon: AppIcons.of(context).person,
                       title: 'Sign in',
                       onTap: () => context.push('/signin'),
                     ),

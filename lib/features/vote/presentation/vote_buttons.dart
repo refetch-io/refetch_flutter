@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/vote_state.dart';
 import 'vote_controller.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Up/down vote control with the score between, for a post or comment.
 ///
@@ -49,7 +49,7 @@ class VoteButtons extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _VoteIcon(
-          icon: LucideIcons.arrowUp,
+          icon: AppIcons.of(context).up,
           tooltip: state.isUp ? 'Remove upvote' : 'Upvote',
           size: size,
           color: state.isUp ? c.up : c.labelTertiary,
@@ -66,7 +66,7 @@ class VoteButtons extends ConsumerWidget {
           ),
         ),
         _VoteIcon(
-          icon: LucideIcons.arrowDown,
+          icon: AppIcons.of(context).down,
           tooltip: state.isDown ? 'Remove downvote' : 'Downvote',
           size: size,
           color: state.isDown ? c.down : c.labelTertiary,

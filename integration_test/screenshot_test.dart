@@ -58,7 +58,7 @@ void main() {
     await screenshots.take(tester, 'new');
 
     // Account: the privacy switch, reachable without signing in.
-    await tester.tap(find.byTooltip('Account'));
+    await tester.tap(find.text('Account'));
     await waitFor(tester, find.text('Share anonymous usage data'));
     await screenshots.take(tester, 'account');
 
