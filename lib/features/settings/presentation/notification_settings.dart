@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
@@ -8,6 +7,9 @@ import '../../../core/analytics/analytics_service.dart';
 import '../../../core/network/error_message.dart';
 import '../../../core/push/push_providers.dart';
 import '../../../core/push/push_topic.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
+import '../../../core/widgets/inset_section.dart';
 
 /// Notification controls in the account page: the OS permission state plus a
 /// per-topic enable/disable switch. Each switch subscribes/unsubscribes the
@@ -104,46 +106,42 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
+      return const InsetSection(
+        title: 'Notifications',
+        children: [
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          ),
+        ],
       );
     }
 
     final topics = PushTopic.configured;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return InsetSection(
+      title: 'Notifications',
+      footer: _permissionGranted
+          ? null
+          : 'Notifications are off for Refetch in system settings.',
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(
-            'Notifications',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-        ),
         if (!_permissionGranted)
-          ListTile(
-            leading: const Icon(LucideIcons.bellOff),
-            title: const Text('Allow notifications'),
-            subtitle: const Text('Required to receive push notifications'),
-            trailing: FilledButton(
-              onPressed: _grantPermission,
-              child: const Text('Allow'),
-            ),
+          SectionRow(
+            icon: AppIcons.of(context).notificationsOff,
+            title: 'Allow notifications',
+            onTap: _grantPermission,
           ),
         if (topics.isEmpty)
-          const ListTile(
-            dense: true,
-            title: Text('No notification topics are configured yet.'),
-          )
+          const SectionRow(title: 'No notification topics are configured yet.')
         else
           for (final topic in topics)
-            SwitchListTile(
-              title: Text(topic.label),
-              subtitle: Text(topic.description),
-              value: _enabled[topic] ?? true,
-              onChanged: (value) => _toggle(topic, value),
+            SectionRow(
+              title: topic.label,
+              subtitle: topic.description,
+              trailing: AppSwitch(
+                value: _enabled[topic] ?? true,
+                onChanged: (value) => _toggle(topic, value),
+              ),
             ),
       ],
     );

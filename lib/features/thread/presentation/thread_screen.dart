@@ -1,14 +1,17 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/network/error_message.dart';
 import '../../../core/share/share_story.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../auth/domain/app_user.dart';
@@ -43,6 +46,10 @@ class ThreadScreen extends ConsumerWidget {
       }
     });
 
+    final icons = AppIcons.of(context);
+    final apple = isApple(context);
+    void compose() => _composeComment(context, ref, user: user);
+
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -50,7 +57,7 @@ class ThreadScreen extends ConsumerWidget {
             Builder(
               builder: (buttonContext) => IconButton(
                 tooltip: 'Share',
-                icon: const Icon(LucideIcons.share, size: 22),
+                icon: Icon(icons.share, size: 22),
                 onPressed: () => shareStory(
                   buttonContext,
                   ref,
@@ -59,22 +66,25 @@ class ThreadScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.xxs),
         ],
       ),
-      floatingActionButton: async.hasValue
+      // iOS composes from a bar at the bottom, Android from a FAB.
+      bottomNavigationBar: apple && async.hasValue
+          ? _CommentBar(onTap: compose)
+          : null,
+      floatingActionButton: !apple && async.hasValue
           ? FloatingActionButton.extended(
-              onPressed: () => _composeComment(context, ref, user: user),
-              icon: const Icon(LucideIcons.messageCircle, size: 20),
+              onPressed: compose,
+              icon: Icon(icons.comment, size: 20),
               label: const Text('Comment'),
             )
           : null,
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: CircularProgressIndicator.adaptive()),
         error: (error, _) => EmptyState(
-          icon: errorKind(error) == 'network'
-              ? LucideIcons.wifiOff
-              : LucideIcons.circleAlert,
+          icon: errorKind(error) == 'network' ? icons.offline : icons.error,
           title: "Couldn't load this story",
           message: messageForError(
             error,
@@ -86,21 +96,40 @@ class ThreadScreen extends ConsumerWidget {
             child: const Text('Try again'),
           ),
         ),
-        data: (thread) => RefreshIndicator(
-          onRefresh: () async => ref.invalidate(threadProvider(postId)),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-            children: [
-              Card(child: _PostHeader(post: thread.post)),
-              const SizedBox(height: 20),
-              _CommentsSection(
-                comments: thread.comments,
-                total: thread.commentCount,
-                onReply: (parent) =>
-                    _composeComment(context, ref, user: user, parent: parent),
+        data: (thread) => RefreshableScrollView(
+          onRefresh: () async {
+            ref.invalidate(threadProvider(postId));
+            try {
+              await ref.read(threadProvider(postId).future);
+            } catch (_) {
+              // The error state shows it.
+            }
+          },
+          slivers: [
+            SliverPadding(
+              padding: readingPadding(
+                context,
+                top: AppSpace.xxs,
+                bottom: apple ? AppSpace.xxl : 96,
               ),
-            ],
-          ),
+              sliver: SliverList.list(
+                children: [
+                  Card(child: _PostHeader(post: thread.post)),
+                  const SizedBox(height: AppSpace.xl),
+                  _CommentsSection(
+                    comments: thread.comments,
+                    total: thread.commentCount,
+                    onReply: (parent) => _composeComment(
+                      context,
+                      ref,
+                      user: user,
+                      parent: parent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -117,12 +146,19 @@ class ThreadScreen extends ConsumerWidget {
       return;
     }
 
-    final text = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _CommentComposer(replyingTo: parent?.author),
-    );
+    final composer = _CommentComposer(replyingTo: parent?.author);
+    final text = isApple(context)
+        ? await showCupertinoSheet<String>(
+            context: context,
+            scrollableBuilder: (context, _) => composer,
+          )
+        : await showModalBottomSheet<String>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            showDragHandle: true,
+            builder: (context) => composer,
+          );
     if (text == null || text.trim().isEmpty || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
@@ -136,6 +172,7 @@ class ThreadScreen extends ConsumerWidget {
             AnalyticsEvents.commentPosted,
             props: {'post_id': postId, 'is_reply': parent != null},
           );
+      HapticFeedback.lightImpact();
       ref.invalidate(threadProvider(postId));
     } catch (error) {
       messenger.showSnackBar(
@@ -250,7 +287,7 @@ class _PostHeader extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () =>
                     openArticle(context, ref, post, source: 'thread'),
-                icon: const Icon(LucideIcons.externalLink, size: 18),
+                icon: Icon(AppIcons.of(context).openExternal, size: 18),
                 label: const Text('Read article'),
               ),
             ),
@@ -275,10 +312,10 @@ class _CommentsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (comments.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 24),
+      return Padding(
+        padding: const EdgeInsets.only(top: 24),
         child: EmptyState(
-          icon: LucideIcons.messagesSquare,
+          icon: AppIcons.of(context).comments,
           title: 'No comments yet',
           message: 'Start the conversation.',
         ),
@@ -331,33 +368,152 @@ class _CommentComposerState extends State<_CommentComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + viewInsets),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.replyingTo == null
-                ? 'Add a comment'
-                : 'Reply to ${widget.replyingTo}',
-            style: Theme.of(context).textTheme.titleLarge,
+    final apple = isApple(context);
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final title = widget.replyingTo == null
+        ? 'Add a comment'
+        : 'Reply to ${widget.replyingTo}';
+    final navigator = Navigator.of(context);
+
+    // A sheet header: Cancel and Post on either side of the title on iOS; a
+    // close button and a filled Post on Android.
+    final header = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final post = value.text.trim().isEmpty
+            ? null
+            : () => navigator.pop(_controller.text);
+        return Row(
+          children: [
+            if (apple)
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: navigator.pop,
+                child: const Text('Cancel'),
+              )
+            else
+              IconButton(
+                tooltip: 'Close',
+                icon: Icon(AppIcons.of(context).close),
+                onPressed: navigator.pop,
+              ),
+            const SizedBox(width: AppSpace.s),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: apple ? TextAlign.center : TextAlign.start,
+                style: text.titleMedium,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s),
+            if (apple)
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: post,
+                child: const Text(
+                  'Post',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              )
+            else
+              FilledButton(
+                onPressed: post,
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+                child: const Text('Post'),
+              ),
+          ],
+        );
+      },
+    );
+
+    return Material(
+      color: c.bg,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.l,
+          apple ? AppSpace.s : 0,
+          AppSpace.l,
+          AppSpace.l + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            const SizedBox(height: AppSpace.m),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              minLines: 4,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'What do you think?'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The iOS composer entry: a bar along the bottom that opens the sheet.
+class _CommentBar extends StatelessWidget {
+  const _CommentBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border(top: BorderSide(color: c.separator, width: 0.5)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.l,
+            AppSpace.s,
+            AppSpace.l,
+            AppSpace.s,
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            minLines: 3,
-            maxLines: 6,
-            decoration: const InputDecoration(hintText: 'What do you think?'),
+          child: Semantics(
+            button: true,
+            label: 'Add a comment',
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.l),
+                decoration: BoxDecoration(
+                  color: c.fill,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      AppIcons.of(context).comment,
+                      size: 18,
+                      color: c.labelTertiary,
+                    ),
+                    const SizedBox(width: AppSpace.s),
+                    Text(
+                      'Add a comment',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyLarge?.copyWith(color: c.labelTertiary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(_controller.text),
-            child: const Text('Post'),
-          ),
-        ],
+        ),
       ),
     );
   }

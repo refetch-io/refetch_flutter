@@ -2,13 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/error_message.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../vote/data/vote_repository.dart';
@@ -42,6 +43,10 @@ class _FeedListState extends ConsumerState<FeedList>
   bool _hasMore = true;
   Object? _error;
   bool _initialLoadDone = false;
+
+  /// Set by a pull to refresh: the next page replaces the list instead of
+  /// extending it, so the current stories stay up while it loads.
+  bool _replace = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -95,6 +100,8 @@ class _FeedListState extends ConsumerState<FeedList>
           );
       if (!mounted) return;
       setState(() {
+        if (_replace) _posts.clear();
+        _replace = false;
         _posts.addAll(page);
         _offset += page.length;
         _hasMore = page.length == AppConfig.feedPageSize;
@@ -118,6 +125,7 @@ class _FeedListState extends ConsumerState<FeedList>
           );
       if (!mounted) return;
       setState(() {
+        _replace = false;
         _error = error;
         _loading = false;
         _initialLoadDone = true;
@@ -146,23 +154,21 @@ class _FeedListState extends ConsumerState<FeedList>
   }
 
   Future<void> _refresh() async {
-    setState(() {
-      _posts.clear();
-      _offset = 0;
-      _hasMore = true;
-      _error = null;
-      _initialLoadDone = false;
-    });
+    if (_loading) return;
+    _offset = 0;
+    _hasMore = true;
+    _replace = true;
     await _loadMore();
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final icons = AppIcons.of(context);
 
     if (widget.tab.requiresAuth && ref.watch(currentUserProvider) == null) {
       return EmptyState(
-        icon: LucideIcons.lock,
+        icon: icons.lock,
         title: 'Your stories live here',
         message: 'Sign in to see the stories you have shared.',
         action: FilledButton(
@@ -173,7 +179,7 @@ class _FeedListState extends ConsumerState<FeedList>
     }
 
     if (!_initialLoadDone && _loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator.adaptive());
     }
 
     if (_error != null && _posts.isEmpty) {
@@ -181,77 +187,81 @@ class _FeedListState extends ConsumerState<FeedList>
     }
 
     if (_posts.isEmpty) {
-      return RefreshIndicator(
+      return RefreshableScrollView(
         onRefresh: _refresh,
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: SizedBox(
-              height: constraints.maxHeight,
-              child: widget.tab == FeedTab.mines
-                  ? EmptyState(
-                      icon: LucideIcons.squarePen,
-                      title: 'Nothing shared yet',
-                      message: 'Stories you submit will show up here.',
-                      action: FilledButton(
-                        onPressed: () => context.push('/submit'),
-                        child: const Text('Submit a story'),
-                      ),
-                    )
-                  : const EmptyState(
-                      icon: LucideIcons.newspaper,
-                      title: 'No stories right now',
-                      message: 'Pull down to check again in a bit.',
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: widget.tab == FeedTab.mines
+                ? EmptyState(
+                    icon: icons.compose,
+                    title: 'Nothing shared yet',
+                    message: 'Stories you submit will show up here.',
+                    action: FilledButton(
+                      onPressed: () => context.push('/submit'),
+                      child: const Text('Submit a story'),
                     ),
-            ),
+                  )
+                : EmptyState(
+                    icon: icons.news,
+                    title: 'No stories right now',
+                    message: 'Pull down to check again in a bit.',
+                  ),
           ),
-        ),
+        ],
       );
     }
 
     final ranked = widget.tab == FeedTab.top || widget.tab == FeedTab.show;
     final c = context.colors;
-    return RefreshIndicator(
+    return RefreshableScrollView(
+      controller: _scrollController,
       onRefresh: _refresh,
-      child: ListView.builder(
-        controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-        itemCount: _posts.length + 1,
-        itemBuilder: (context, index) {
-          if (index >= _posts.length) {
-            return _FooterLoader(loading: _loading, hasMore: _hasMore);
-          }
-          // One rounded card for the whole list, with hairlines between rows
-          // (refetch.io's inset grouped list).
-          final first = index == 0;
-          final last = index == _posts.length - 1;
-          const r = Radius.circular(AppTheme.cardRadius);
-          return Container(
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.vertical(
-                top: first ? r : Radius.zero,
-                bottom: last ? r : Radius.zero,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                PostCard(
-                  post: _posts[index],
-                  rank: ranked ? index + 1 : null,
-                  source: 'feed_${widget.tab.analyticsName}',
-                ),
-                if (!last)
-                  Padding(
-                    padding: EdgeInsets.only(left: ranked ? 70 : 46),
-                    child: const Divider(height: 0.5),
+      slivers: [
+        SliverPadding(
+          padding: readingPadding(context, bottom: 0),
+          sliver: SliverList.builder(
+            itemCount: _posts.length,
+            itemBuilder: (context, index) {
+              // One rounded card for the whole list, with hairlines between
+              // rows (an inset grouped list).
+              final first = index == 0;
+              final last = index == _posts.length - 1;
+              const r = Radius.circular(AppTheme.cardRadius);
+              return Container(
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.vertical(
+                    top: first ? r : Radius.zero,
+                    bottom: last ? r : Radius.zero,
                   ),
-              ],
-            ),
-          );
-        },
-      ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    PostCard(
+                      post: _posts[index],
+                      rank: ranked ? index + 1 : null,
+                      source: 'feed_${widget.tab.analyticsName}',
+                    ),
+                    if (!last)
+                      Padding(
+                        padding: EdgeInsets.only(left: ranked ? 70 : 46),
+                        child: const Divider(height: 0.5),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        SliverSafeArea(
+          top: false,
+          sliver: SliverToBoxAdapter(
+            child: _FooterLoader(loading: _loading, hasMore: _hasMore),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -266,13 +276,13 @@ class _FooterLoader extends StatelessWidget {
   Widget build(BuildContext context) {
     if (loading) {
       return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.all(AppSpace.l),
+        child: Center(child: CircularProgressIndicator.adaptive()),
       );
     }
     if (!hasMore) {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpace.xl),
         child: Center(
           child: Text(
             "You're all caught up.",
@@ -294,8 +304,9 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = errorKind(error);
+    final icons = AppIcons.of(context);
     return EmptyState(
-      icon: kind == 'network' ? LucideIcons.wifiOff : LucideIcons.circleAlert,
+      icon: kind == 'network' ? icons.offline : icons.error,
       title: kind == 'network' ? "You're offline" : "Couldn't load stories",
       message: messageForError(
         error,
