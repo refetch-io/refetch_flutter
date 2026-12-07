@@ -94,19 +94,24 @@ class AdaptivePage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isApple(context)) {
       final c = context.colors;
+      // The Cupertino scaffold lets the bar stay clear until content
+      // scrolls under it; the Material one hosts snackbars.
       return Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            CupertinoSliverNavigationBar(
-              largeTitle: Text(title),
-              backgroundColor: c.glass,
-              border: null,
-              trailing: actions.isEmpty
-                  ? null
-                  : Row(mainAxisSize: MainAxisSize.min, children: actions),
-            ),
-            ...slivers,
-          ],
+        body: CupertinoPageScaffold(
+          backgroundColor: c.bg,
+          child: CustomScrollView(
+            slivers: [
+              CupertinoSliverNavigationBar(
+                largeTitle: Text(title),
+                backgroundColor: c.glass,
+                border: null,
+                trailing: actions.isEmpty
+                    ? null
+                    : Row(mainAxisSize: MainAxisSize.min, children: actions),
+              ),
+              ...slivers,
+            ],
+          ),
         ),
       );
     }
