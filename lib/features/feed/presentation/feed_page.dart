@@ -70,6 +70,12 @@ class _FeedPageState extends State<FeedPage> {
                         )
                       : SegmentedButton<String>(
                           showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            selectedBackgroundColor: c.brandTint,
+                            selectedForegroundColor: c.brandText,
+                            foregroundColor: c.labelSecondary,
+                            side: BorderSide(color: c.separator),
+                          ),
                           segments: [
                             for (final sort in sorts)
                               ButtonSegment(value: sort, label: Text(sort)),
