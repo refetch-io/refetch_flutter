@@ -6,7 +6,15 @@ import '../widgets/app_shell.dart';
 
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
+import '../../features/channels/presentation/channel_screen.dart';
+import '../../features/channels/presentation/channels_screen.dart';
+import '../../features/feed/presentation/domain_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
+import '../../features/past/domain/past_day.dart';
+import '../../features/past/presentation/past_days.dart';
+import '../../features/search/presentation/search_screen.dart';
+import '../../features/stats/presentation/stats_screen.dart';
+import '../../features/topics/presentation/topic_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/submit/presentation/submit_screen.dart';
 import '../../features/thread/presentation/thread_screen.dart';
@@ -31,11 +39,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 name: 'feed',
                 builder: (context, state) => const FeedScreen(),
                 routes: [
+                  ..._detailRoutes(),
                   GoRoute(
-                    path: 'thread/:id',
-                    name: 'thread',
-                    builder: (context, state) =>
-                        ThreadScreen(postId: state.pathParameters['id']!),
+                    path: 'search',
+                    name: 'search',
+                    builder: (context, state) => const SearchScreen(),
+                  ),
+                  GoRoute(
+                    path: 'submit',
+                    name: 'submit',
+                    builder: (context, state) => const SubmitScreen(),
                   ),
                 ],
               ),
@@ -45,9 +58,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             observers: [AnalyticsRouteObserver(analytics)],
             routes: [
               GoRoute(
-                path: '/submit',
-                name: 'submit',
-                builder: (context, state) => const SubmitScreen(),
+                path: '/channels',
+                name: 'channels',
+                builder: (context, state) => const ChannelsScreen(),
+                routes: _detailRoutes('channels'),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            observers: [AnalyticsRouteObserver(analytics)],
+            routes: [
+              GoRoute(
+                path: '/stats',
+                name: 'stats',
+                builder: (context, state) => const StatsScreen(),
+                routes: _detailRoutes('stats'),
               ),
             ],
           ),
@@ -76,3 +101,43 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Screens a tab can open on its own stack. Names are prefixed outside
+/// Home, since go_router needs them unique (`thread`, `channels_thread`).
+List<GoRoute> _detailRoutes([String? tab]) {
+  String name(String screen) => tab == null ? screen : '${tab}_$screen';
+  return [
+    GoRoute(
+      path: 'thread/:id',
+      name: name('thread'),
+      builder: (context, state) =>
+          ThreadScreen(postId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: 'channel/:id',
+      name: name('channel'),
+      builder: (context, state) =>
+          ChannelScreen(channelId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: 'topics/:key',
+      name: name('topic'),
+      builder: (context, state) =>
+          TopicScreen(topicKey: state.pathParameters['key']!),
+    ),
+    GoRoute(
+      path: 'from/:domain',
+      name: name('domain'),
+      builder: (context, state) =>
+          DomainScreen(domain: state.pathParameters['domain']!),
+    ),
+    GoRoute(
+      path: 'past/:day',
+      name: name('past_day'),
+      redirect: (context, state) =>
+          isDay(state.pathParameters['day']!) ? null : '/',
+      builder: (context, state) =>
+          PastDayScreen(day: state.pathParameters['day']!),
+    ),
+  ];
+}

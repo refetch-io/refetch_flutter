@@ -52,4 +52,18 @@ class AppIcons {
       _pick(CupertinoIcons.chevron_right, Icons.chevron_right);
   IconData get close => _pick(CupertinoIcons.xmark, Icons.close);
   IconData get globe => _pick(CupertinoIcons.globe, Icons.public);
+  IconData get channels => _pick(CupertinoIcons.number, Icons.tag);
+  IconData get channelsSelected =>
+      _pick(CupertinoIcons.number_square_fill, Icons.tag);
+  IconData get stats => _pick(CupertinoIcons.chart_bar, Icons.bar_chart);
+  IconData get statsSelected =>
+      _pick(CupertinoIcons.chart_bar_fill, Icons.insert_chart);
+  IconData get search => _pick(CupertinoIcons.search, Icons.search);
+  IconData get trendUp =>
+      _pick(CupertinoIcons.arrow_up_right, Icons.north_east);
+  IconData get trendDown =>
+      _pick(CupertinoIcons.arrow_down_right, Icons.south_east);
+  IconData get calendar => _pick(CupertinoIcons.calendar, Icons.calendar_today);
+  IconData get verified =>
+      _pick(CupertinoIcons.checkmark_seal_fill, Icons.verified);
 }

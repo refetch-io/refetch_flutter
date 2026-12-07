@@ -19,15 +19,27 @@ import '../domain/post.dart';
 import 'post_card.dart';
 import '../../../core/theme/app_icons.dart';
 
-/// A paginated, pull-to-refresh list for a single [FeedTab].
+/// A paginated, pull-to-refresh list of stories.
 ///
 /// Pagination state lives in this widget (rather than a Riverpod family) so each
 /// tab keeps its own scroll position and page cursor while staying alive across
 /// tab switches.
 class FeedList extends ConsumerStatefulWidget {
-  const FeedList({super.key, required this.tab});
+  const FeedList({
+    super.key,
+    required this.feed,
+    this.header = const [],
+    this.requiresAuth = false,
+    this.empty,
+  });
 
-  final FeedTab tab;
+  /// Called for every page, so time windows stay current.
+  final PostFeed Function() feed;
+
+  /// Slivers above the stories, such as a channel's header.
+  final List<Widget> header;
+  final bool requiresAuth;
+  final Widget? empty;
 
   @override
   ConsumerState<FeedList> createState() => _FeedListState();
@@ -47,6 +59,9 @@ class _FeedListState extends ConsumerState<FeedList>
   /// Set by a pull to refresh: the next page replaces the list instead of
   /// extending it, so the current stories stay up while it loads.
   bool _replace = false;
+
+  bool _ranked = false;
+  String _name = '';
 
   @override
   bool get wantKeepAlive => true;
@@ -80,20 +95,18 @@ class _FeedListState extends ConsumerState<FeedList>
     });
 
     try {
+      final feed = widget.feed();
+      _ranked = feed.ranked;
+      _name = feed.name;
       final page = await ref
           .read(feedRepositoryProvider)
-          .fetch(
-            widget.tab,
-            limit: AppConfig.feedPageSize,
-            offset: _offset,
-            userId: ref.read(currentUserProvider)?.id,
-          );
+          .list(feed, limit: AppConfig.feedPageSize, offset: _offset);
       ref
           .read(analyticsProvider)
           .track(
             AnalyticsEvents.feedLoaded,
             props: {
-              'tab': widget.tab.analyticsName,
+              'tab': _name,
               'page': _offset ~/ AppConfig.feedPageSize + 1,
               'count': page.length,
             },
@@ -112,13 +125,13 @@ class _FeedListState extends ConsumerState<FeedList>
     } catch (error) {
       // Also logged so a failure is recoverable from device logs when someone
       // reports it, not only from what happens to be on screen.
-      debugPrint('Feed load failed (${widget.tab.name}): $error');
+      debugPrint('Feed load failed ($_name): $error');
       ref
           .read(analyticsProvider)
           .track(
             AnalyticsEvents.feedLoadFailed,
             props: {
-              'tab': widget.tab.analyticsName,
+              'tab': _name,
               'page': _offset ~/ AppConfig.feedPageSize + 1,
               'reason': errorKind(error),
             },
@@ -165,7 +178,7 @@ class _FeedListState extends ConsumerState<FeedList>
   Widget build(BuildContext context) {
     super.build(context);
 
-    if (widget.tab.requiresAuth && ref.watch(currentUserProvider) == null) {
+    if (widget.requiresAuth && ref.watch(currentUserProvider) == null) {
       return EmptyState(
         icon: AppIcons.of(context).lock,
         title: 'Your stories live here',
@@ -178,45 +191,44 @@ class _FeedListState extends ConsumerState<FeedList>
     }
 
     if (!_initialLoadDone && _loading) {
-      return const Center(child: CircularProgressIndicator.adaptive());
-    }
-
-    if (_error != null && _posts.isEmpty) {
-      return _ErrorState(error: _error, onRetry: _refresh);
+      return CustomScrollView(
+        slivers: [
+          ...widget.header,
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          ),
+        ],
+      );
     }
 
     if (_posts.isEmpty) {
       return RefreshableScrollView(
         onRefresh: _refresh,
         slivers: [
+          ...widget.header,
           SliverFillRemaining(
             hasScrollBody: false,
-            child: widget.tab == FeedTab.mines
-                ? EmptyState(
-                    icon: AppIcons.of(context).compose,
-                    title: 'Nothing shared yet',
-                    message: 'Stories you submit will show up here.',
-                    action: FilledButton(
-                      onPressed: () => context.go('/submit'),
-                      child: const Text('Submit a story'),
-                    ),
-                  )
-                : EmptyState(
-                    icon: AppIcons.of(context).news,
-                    title: 'No stories right now',
-                    message: 'Pull down to check again in a bit.',
-                  ),
+            child: _error != null
+                ? _ErrorState(error: _error, onRetry: _refresh)
+                : widget.empty ??
+                      EmptyState(
+                        icon: AppIcons.of(context).news,
+                        title: 'No stories right now',
+                        message: 'Pull down to check again in a bit.',
+                      ),
           ),
         ],
       );
     }
 
-    final ranked = widget.tab == FeedTab.top || widget.tab == FeedTab.show;
+    final ranked = _ranked;
     final c = context.colors;
     return RefreshableScrollView(
       controller: _scrollController,
       onRefresh: _refresh,
       slivers: [
+        ...widget.header,
         SliverPadding(
           padding: readingPadding(context, bottom: 0),
           sliver: SliverList.builder(
@@ -241,7 +253,7 @@ class _FeedListState extends ConsumerState<FeedList>
                     PostCard(
                       post: _posts[index],
                       rank: ranked ? index + 1 : null,
-                      source: 'feed_${widget.tab.analyticsName}',
+                      source: 'feed_$_name',
                     ),
                     if (!last)
                       Padding(

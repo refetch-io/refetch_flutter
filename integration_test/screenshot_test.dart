@@ -4,6 +4,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:refetch/app.dart';
 import 'package:refetch/core/analytics/analytics_providers.dart';
 import 'package:refetch/core/analytics/analytics_service.dart';
+import 'package:refetch/core/widgets/inset_section.dart';
+import 'package:refetch/features/channels/presentation/channels_screen.dart';
 import 'package:refetch/features/feed/presentation/post_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,11 +59,31 @@ void main() {
     await waitFor(tester, find.byType(PostCard));
     await screenshots.take(tester, 'new');
 
+    // Past: the front pages of earlier days.
+    await tester.tap(find.text('Past'));
+    await waitFor(tester, find.byType(SectionRow));
+    await screenshots.take(tester, 'past');
+
+    // Channels, then one channel with its sources and feed.
+    await tester.tap(find.text('Channels'));
+    await waitFor(tester, find.byType(ChannelRow));
+    await screenshots.take(tester, 'channels');
+    await tester.tap(find.byType(ChannelRow).first);
+    await waitFor(tester, find.byType(PostCard));
+    await screenshots.take(tester, 'channel');
+    await tester.pageBack();
+    await settle(tester, const Duration(seconds: 1));
+
+    // Stats: today's stories by hour, trending topics, popular channels.
+    await tester.tap(find.text('Stats'));
+    await waitFor(tester, find.textContaining('shared'));
+    await screenshots.take(tester, 'stats');
+
     // Account: the privacy switch, reachable without signing in.
     await tester.tap(find.text('Account'));
     await waitFor(tester, find.text('Share anonymous usage data'));
     await screenshots.take(tester, 'account');
 
-    screenshots.assertCaptured(minimum: 4);
+    screenshots.assertCaptured(minimum: 8);
   });
 }

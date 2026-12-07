@@ -11,10 +11,14 @@ class InsetSection extends StatelessWidget {
     super.key,
     this.title,
     this.footer,
+    this.action,
     required this.children,
   });
 
   final String? title;
+
+  /// A link at the end of the title, such as "See all".
+  final ({String label, VoidCallback onTap})? action;
   final String? footer;
   final List<Widget> children;
 
@@ -33,14 +37,29 @@ class InsetSection extends StatelessWidget {
               AppSpace.l,
               AppSpace.s,
             ),
-            // The site's `SectionLabel`.
-            child: Text(
-              title!.toUpperCase(),
-              style: text.labelSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.72,
-                color: c.labelTertiary,
-              ),
+            child: Row(
+              children: [
+                // The site's `SectionLabel`.
+                Expanded(
+                  child: Text(
+                    title!.toUpperCase(),
+                    style: text.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.72,
+                      color: c.labelTertiary,
+                    ),
+                  ),
+                ),
+                if (action != null)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: action!.onTap,
+                    child: Text(
+                      action!.label,
+                      style: text.labelMedium?.copyWith(color: c.brandText),
+                    ),
+                  ),
+              ],
             ),
           ),
         DecoratedBox(
@@ -86,6 +105,7 @@ class SectionRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.leading,
     this.trailing,
     this.onTap,
     this.destructive = false,
@@ -94,6 +114,9 @@ class SectionRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+
+  /// A widget before the title in place of [icon], such as a channel icon.
+  final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool destructive;
@@ -111,7 +134,10 @@ class SectionRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            if (icon != null) ...[
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: AppSpace.m),
+            ] else if (icon != null) ...[
               Icon(icon, size: 20, color: destructive ? c.down : c.brandText),
               const SizedBox(width: AppSpace.m),
             ],

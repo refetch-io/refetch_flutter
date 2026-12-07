@@ -84,11 +84,20 @@ class AdaptivePage extends StatelessWidget {
     required this.title,
     required this.slivers,
     this.actions = const [],
+    this.onRefresh,
   });
 
   final String title;
   final List<Widget> slivers;
   final List<Widget> actions;
+
+  /// Adds each platform's pull to refresh.
+  final Future<void> Function()? onRefresh;
+
+  Future<void> _refresh() {
+    HapticFeedback.mediumImpact();
+    return onRefresh!();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +118,8 @@ class AdaptivePage extends StatelessWidget {
                     ? null
                     : Row(mainAxisSize: MainAxisSize.min, children: actions),
               ),
+              if (onRefresh != null)
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
               ...slivers,
             ],
           ),
@@ -117,7 +128,15 @@ class AdaptivePage extends StatelessWidget {
     }
     return Scaffold(
       appBar: AppBar(title: Text(title), actions: actions),
-      body: CustomScrollView(slivers: slivers),
+      body: onRefresh == null
+          ? CustomScrollView(slivers: slivers)
+          : RefreshIndicator(
+              onRefresh: _refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: slivers,
+              ),
+            ),
     );
   }
 }

@@ -9,7 +9,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/platform.dart';
 
-/// The bottom tab bar around the Home, Submit and Account tabs. Each tab keeps
+/// The bottom tab bar around the Home, Channels, Stats and Account tabs. Each tab keeps
 /// its own stack; tapping the current tab returns it to its first screen.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
@@ -45,7 +45,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final icons = AppIcons.of(context);
     final tabs = [
       ('Home', icons.home, icons.homeSelected),
-      ('Submit', icons.compose, icons.composeSelected),
+      ('Channels', icons.channels, icons.channelsSelected),
+      ('Stats', icons.stats, icons.statsSelected),
       ('Account', icons.account, icons.accountSelected),
     ];
 

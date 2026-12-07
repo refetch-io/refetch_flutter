@@ -24,6 +24,9 @@ import '../domain/comment.dart';
 import 'comment_tile.dart';
 import 'thread_controller.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/router/navigation.dart';
+import '../../channels/presentation/channel_parts.dart';
+import '../../topics/domain/topic.dart';
 
 /// A story with its comment thread and a comment composer.
 class ThreadScreen extends ConsumerWidget {
@@ -224,30 +227,57 @@ class _PostHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (post.domain.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            SiteFavicon(
-                              domain: post.link ?? post.domain,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                post.domain,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: c.brandText,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            pushDetail(context, '/from/${post.domain}'),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              SiteFavicon(
+                                domain: post.link ?? post.domain,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  post.domain,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: c.brandText,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     Text(post.title, style: theme.textTheme.headlineSmall),
                     const SizedBox(height: 8),
                     Text(meta, style: theme.textTheme.bodySmall),
+                    if (post.isShow ||
+                        post.channel != null ||
+                        post.topics.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (post.isShow)
+                            const Pill(label: 'Show RF', brand: true),
+                          ChannelTag(post: post),
+                          for (final topic in post.topics.take(5))
+                            Pill(
+                              label: '#${topicDisplayLabel(topic)}',
+                              onTap: () => pushDetail(
+                                context,
+                                '/topics/${topicKey(topic)}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

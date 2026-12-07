@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
@@ -11,6 +10,8 @@ import '../../../core/widgets/site_favicon.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../domain/post.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/router/navigation.dart';
+import '../../channels/presentation/channel_parts.dart';
 
 /// One story row in a feed list (refetch.io `PostRow`): optional rank, vote
 /// control, favicon, title, and a meta line with comments and share. Tapping
@@ -44,7 +45,7 @@ class PostCard extends ConsumerWidget {
               AnalyticsEvents.storyOpened,
               props: {'post_id': post.id, 'source': source},
             );
-        context.push('/thread/${post.id}');
+        pushDetail(context, '/thread/${post.id}');
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
@@ -85,8 +86,20 @@ class PostCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      post.title,
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (post.isShow)
+                            const WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: EdgeInsets.only(right: 6),
+                                child: Pill(label: 'Show RF', brand: true),
+                              ),
+                            ),
+                          TextSpan(text: post.title),
+                        ],
+                      ),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w500,
                         height: 1.3,
@@ -142,21 +155,31 @@ class _MetaLine extends ConsumerWidget {
       context,
     ).textTheme.bodySmall?.copyWith(color: c.labelTertiary);
 
-    final parts = <String>[
-      if (post.domain.isNotEmpty) post.domain,
-      if (post.timeAgo != null) post.timeAgo!,
-    ];
-
     return Row(
       children: [
-        Flexible(
-          child: Text(
-            parts.join('  ·  '),
+        if (post.domain.isNotEmpty)
+          Flexible(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => pushDetail(context, '/from/${post.domain}'),
+              child: Text(
+                post.domain,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ),
+        if (post.timeAgo != null)
+          Text(
+            '${post.domain.isEmpty ? '' : '  ·  '}${post.timeAgo}',
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: style,
           ),
-        ),
+        if (post.channel != null || post.topics.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          ChannelTag(post: post),
+        ],
         const SizedBox(width: 10),
         Icon(AppIcons.of(context).comment, size: 13, color: c.labelTertiary),
         const SizedBox(width: 4),

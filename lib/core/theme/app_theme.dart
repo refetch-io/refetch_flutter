@@ -34,6 +34,7 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     required this.upTint,
     required this.down,
     required this.downTint,
+    required this.verifiedChannel,
   });
 
   /// The logo mark, primary buttons, selection. Same in both themes.
@@ -77,6 +78,9 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
   final Color down;
   final Color downTint;
 
+  /// Gold badge on verified channels (`--verified-channel`).
+  final Color verifiedChannel;
+
   static const light = RefetchColors(
     brand: Color(0xFF4E1CB3),
     brandText: Color(0xFF4E1CB3),
@@ -107,6 +111,7 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     upTint: Color(0xFFE9F8EF),
     down: Color(0xFFDC2626),
     downTint: Color(0xFFFDEDED),
+    verifiedChannel: Color(0xFFE0A100),
   );
 
   static const dark = RefetchColors(
@@ -136,6 +141,7 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     upTint: Color(0x2430D158),
     down: Color(0xFFFF453A),
     downTint: Color(0x24FF453A),
+    verifiedChannel: Color(0xFFF2B92B),
   );
 
   @override
@@ -172,6 +178,7 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
       upTint: c(upTint, other.upTint),
       down: c(down, other.down),
       downTint: c(downTint, other.downTint),
+      verifiedChannel: c(verifiedChannel, other.verifiedChannel),
     );
   }
 }
