@@ -1,7 +1,7 @@
 name: refetch
 description: "Refetch: the front page for builders. Open-source alternative to YC-controlled HN."
 publish_to: 'none'
-version: 0.2.4+10
+version: 0.2.5+11
 
 environment:
   sdk: ^3.12.0

@@ -1,1 +1,1 @@
-Updated Appwrite SDK. Notification stats now follow your analytics setting in Account.
+A fresh look that feels at home on iPhone: large titles, native refresh, a sliding feed switcher, grouped settings and a comment bar. Updated Appwrite SDK.
