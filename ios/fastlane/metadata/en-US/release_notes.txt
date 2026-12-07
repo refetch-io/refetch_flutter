@@ -1,1 +1,1 @@
-A fresh look that feels at home on iPhone: large titles, native refresh, a sliding feed switcher, grouped settings and a comment bar. Updated Appwrite SDK.
+Browse Channels and Stats from the new tab bar: trending topics, today's activity, search, Past front pages, and topic and site pages. A refreshed Liquid Glass design.
