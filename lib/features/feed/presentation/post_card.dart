@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,7 +7,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/share/share_story.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../vote/presentation/vote_buttons.dart';
@@ -138,7 +138,6 @@ class _MetaLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final icons = AppIcons.of(context);
     final style = Theme.of(
       context,
     ).textTheme.bodySmall?.copyWith(color: c.labelTertiary);
@@ -159,7 +158,7 @@ class _MetaLine extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Icon(icons.comment, size: 13, color: c.labelTertiary),
+        Icon(LucideIcons.messageCircle, size: 13, color: c.labelTertiary),
         const SizedBox(width: 4),
         Text(
           '${post.countComments}',
@@ -177,7 +176,7 @@ class _MetaLine extends ConsumerWidget {
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 36, height: 24),
-            icon: Icon(icons.share, size: 15, color: c.labelTertiary),
+            icon: Icon(LucideIcons.share, size: 15, color: c.labelTertiary),
             onPressed: () =>
                 shareStory(buttonContext, ref, post, source: source),
           ),

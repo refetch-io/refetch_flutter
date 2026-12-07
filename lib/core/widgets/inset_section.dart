@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../theme/app_icons.dart';
+import '../theme/platform.dart';
 import '../theme/app_theme.dart';
 
 /// An inset grouped list section, as in iOS Settings: an optional caption,
@@ -32,11 +33,13 @@ class InsetSection extends StatelessWidget {
               AppSpace.l,
               AppSpace.s,
             ),
+            // The site's `SectionLabel`.
             child: Text(
-              title!,
-              style: text.titleSmall?.copyWith(
-                color: c.labelSecondary,
-                fontWeight: FontWeight.w500,
+              title!.toUpperCase(),
+              style: text.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.72,
+                color: c.labelTertiary,
               ),
             ),
           ),
@@ -139,7 +142,7 @@ class SectionRow extends StatelessWidget {
             ] else if (onTap != null && !destructive) ...[
               const SizedBox(width: AppSpace.s),
               Icon(
-                AppIcons.of(context).chevron,
+                LucideIcons.chevronRight,
                 size: isApple(context) ? 16 : 20,
                 color: c.labelQuaternary,
               ),
@@ -153,7 +156,7 @@ class SectionRow extends StatelessWidget {
   }
 }
 
-/// A form field with its label above it, as on Beep's forms.
+/// A form field with its label above it (the site's `Field`).
 class LabeledField extends StatelessWidget {
   const LabeledField({super.key, required this.label, required this.child});
 
@@ -165,11 +168,13 @@ class LabeledField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: context.colors.labelSecondary,
-            fontWeight: FontWeight.w500,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxs),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: context.colors.labelSecondary,
+            ),
           ),
         ),
         const SizedBox(height: AppSpace.xs),

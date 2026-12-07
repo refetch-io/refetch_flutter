@@ -15,9 +15,15 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     required this.bg,
     required this.surface,
     required this.surfaceSecondary,
-    required this.cardEdge,
-    required this.borderStrong,
-    required this.pressed,
+    required this.surfaceRaised,
+    required this.fillSecondary,
+    required this.fillStrong,
+    required this.separatorStrong,
+    required this.brandPressed,
+    required this.thumb,
+    required this.glass,
+    required this.cardRing,
+    required this.cardShadow,
     required this.label,
     required this.labelSecondary,
     required this.labelTertiary,
@@ -41,15 +47,25 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
   final Color surface;
   final Color surfaceSecondary;
 
-  /// A card's hairline outline: light mode outlines cards, dark mode lifts
-  /// them with their fill alone.
-  final Color cardEdge;
+  final Color surfaceRaised;
 
-  /// The outline of fields and secondary buttons.
-  final Color borderStrong;
+  /// Hovers and inputs at rest; the pressed-row highlight here.
+  final Color fillSecondary;
 
-  /// The highlight under a pressed row.
-  final Color pressed;
+  /// Pressed fills.
+  final Color fillStrong;
+  final Color separatorStrong;
+  final Color brandPressed;
+
+  /// The segmented control's sliding thumb.
+  final Color thumb;
+
+  /// Floating chrome over content (iOS bars).
+  final Color glass;
+
+  /// `--shadow-card`: a soft shadow in light mode, a 1px ring in dark mode.
+  final Color cardRing;
+  final List<BoxShadow> cardShadow;
   final Color label;
   final Color labelSecondary;
   final Color labelTertiary;
@@ -69,9 +85,18 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     bg: Color(0xFFF5F5F7),
     surface: Color(0xFFFFFFFF),
     surfaceSecondary: Color(0xFFF5F5F7),
-    cardEdge: Color(0x0F000000),
-    borderStrong: Color(0x29000000),
-    pressed: Color(0x0A000000),
+    surfaceRaised: Color(0xFFFFFFFF),
+    fillSecondary: Color(0x14767680),
+    fillStrong: Color(0x33767680),
+    separatorStrong: Color(0x24000000),
+    brandPressed: Color(0xFF43169C),
+    thumb: Color(0xFFFFFFFF),
+    glass: Color(0xB8FFFFFF),
+    cardRing: Color(0x00000000),
+    cardShadow: [
+      BoxShadow(color: Color(0x05000000), offset: Offset(0, 1), blurRadius: 1),
+      BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 8),
+    ],
     label: Color(0xFF1D1D1F),
     labelSecondary: Color(0xFF6E6E73),
     labelTertiary: Color(0xFF86868B),
@@ -92,9 +117,15 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     bg: Color(0xFF0E0D13),
     surface: Color(0xFF17161E),
     surfaceSecondary: Color(0xFF1F1E28),
-    cardEdge: Color(0x00000000),
-    borderStrong: Color(0x24FFFFFF),
-    pressed: Color(0x14FFFFFF),
+    surfaceRaised: Color(0xFF23222D),
+    fillSecondary: Color(0x0BFFFFFF),
+    fillStrong: Color(0x1FFFFFFF),
+    separatorStrong: Color(0x1CFFFFFF),
+    brandPressed: Color(0xFF43169C),
+    thumb: Color(0x29FFFFFF),
+    glass: Color(0xA817161E),
+    cardRing: Color(0x0BFFFFFF),
+    cardShadow: [],
     label: Color(0xFFF3F2F7),
     labelSecondary: Color(0xFFA9A7B5),
     labelTertiary: Color(0xFF7A788A),
@@ -122,9 +153,15 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
       bg: c(bg, other.bg),
       surface: c(surface, other.surface),
       surfaceSecondary: c(surfaceSecondary, other.surfaceSecondary),
-      cardEdge: c(cardEdge, other.cardEdge),
-      borderStrong: c(borderStrong, other.borderStrong),
-      pressed: c(pressed, other.pressed),
+      surfaceRaised: c(surfaceRaised, other.surfaceRaised),
+      fillSecondary: c(fillSecondary, other.fillSecondary),
+      fillStrong: c(fillStrong, other.fillStrong),
+      separatorStrong: c(separatorStrong, other.separatorStrong),
+      brandPressed: c(brandPressed, other.brandPressed),
+      thumb: c(thumb, other.thumb),
+      glass: c(glass, other.glass),
+      cardRing: c(cardRing, other.cardRing),
+      cardShadow: t < 0.5 ? cardShadow : other.cardShadow,
       label: c(label, other.label),
       labelSecondary: c(labelSecondary, other.labelSecondary),
       labelTertiary: c(labelTertiary, other.labelTertiary),
@@ -143,7 +180,7 @@ extension RefetchTheme on BuildContext {
   RefetchColors get colors => Theme.of(this).extension<RefetchColors>()!;
 }
 
-/// Spacing steps, shared with Appwrite's Beep.
+/// Spacing steps, following the rhythm of Appwrite's Beep app.
 abstract final class AppSpace {
   static const double xxs = 4;
   static const double xs = 6;
@@ -154,10 +191,10 @@ abstract final class AppSpace {
   static const double xxl = 32;
 }
 
-/// Light and dark themes in the refetch.io look, made native per platform:
-/// Cupertino controls, transitions and system font on Apple platforms,
-/// Material 3 with Roboto on Android. Poppins stays the brand face for
-/// titles; the Refetch purple is the one accent.
+/// Light and dark themes in the refetch.io look (every colour, font and
+/// radius from the web app's tokens), laid out the native way per platform:
+/// Cupertino controls and transitions on Apple platforms, Material 3
+/// elsewhere.
 class AppTheme {
   AppTheme._();
 
@@ -175,24 +212,19 @@ class AppTheme {
     _ => false,
   };
 
-  /// The system font on iOS (SF Pro) and Android (Roboto); bundled Inter on
-  /// desktops, whose system faces read poorly at these sizes.
-  static String? get _body => switch (defaultTargetPlatform) {
-    TargetPlatform.iOS ||
-    TargetPlatform.macOS ||
-    TargetPlatform.android ||
-    TargetPlatform.fuchsia => null,
-    _ => 'Inter',
-  };
+  /// Apple platforms use the system font (SF Pro), as the site does via
+  /// `-apple-system`; everywhere else, bundled Inter (`--font-sans`).
+  static String? get _body => _apple ? null : 'Inter';
 
   static ThemeData get light => _build(Brightness.light, RefetchColors.light);
   static ThemeData get dark => _build(Brightness.dark, RefetchColors.dark);
 
-  /// A card: the surface fill, plus a hairline edge in light mode.
+  /// A card (`rounded-card bg-surface shadow-card`).
   static BoxDecoration cardDecoration(RefetchColors c) => BoxDecoration(
     color: c.surface,
     borderRadius: BorderRadius.circular(cardRadius),
-    border: Border.all(color: c.cardEdge, width: 0.5),
+    border: Border.all(color: c.cardRing),
+    boxShadow: c.cardShadow,
   );
 
   static ThemeData _build(Brightness brightness, RefetchColors c) {
@@ -217,7 +249,7 @@ class AppTheme {
       surfaceContainer: c.surface,
       surfaceContainerHigh: c.surface,
       surfaceContainerHighest: c.surfaceSecondary,
-      outline: c.borderStrong,
+      outline: c.separatorStrong,
       outlineVariant: c.separator,
     );
 
@@ -228,9 +260,8 @@ class AppTheme {
       fontFamily: _body,
     );
     final text = _textTheme(base.textTheme, c);
-    final button = text.titleMedium;
+    final button = text.labelLarge?.copyWith(fontSize: 16); // callout
     const buttonSize = Size(64, 50);
-    final edge = BorderSide(color: c.cardEdge, width: 0.5);
 
     return base.copyWith(
       textTheme: text,
@@ -239,7 +270,7 @@ class AppTheme {
       canvasColor: c.bg,
       // Apple platforms highlight a pressed row; Android ripples.
       splashFactory: apple ? NoSplash.splashFactory : InkSparkle.splashFactory,
-      highlightColor: apple ? c.pressed : null,
+      highlightColor: apple ? c.fillSecondary : null,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
@@ -297,15 +328,16 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
-          side: edge,
+          side: BorderSide(color: c.cardRing),
         ),
         clipBehavior: Clip.antiAlias,
       ),
-      // One filled action per view, in the logo purple with white text.
+      // One filled (`primary`) action per view, in the logo purple.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.brand,
           foregroundColor: Colors.white,
+          overlayColor: c.brandPressed,
           disabledBackgroundColor: c.brand.withValues(alpha: 0.5),
           disabledForegroundColor: Colors.white,
           shape: const StadiumBorder(),
@@ -314,12 +346,13 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
         ),
       ),
-      // The secondary action: a card-coloured pill with a hairline edge.
+      // The `secondary` button: a `fill` pill.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.label,
-          backgroundColor: c.surface,
-          side: BorderSide(color: c.borderStrong, width: 0.5),
+          backgroundColor: c.fill,
+          overlayColor: c.fillStrong,
+          side: BorderSide.none,
           shape: const StadiumBorder(),
           textStyle: button,
           minimumSize: buttonSize,
@@ -338,19 +371,28 @@ class AppTheme {
         elevation: 2,
         extendedTextStyle: text.labelLarge,
       ),
+      // The site's inputs: `fill-secondary` at rest, the surface and a
+      // brand border once focused.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.m,
-          vertical: 14,
+        fillColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? c.surface
+              : c.fillSecondary,
         ),
-        border: _fieldBorder(c.borderStrong, 0.5),
-        enabledBorder: _fieldBorder(c.borderStrong, 0.5),
-        focusedBorder: _fieldBorder(c.brandText, 1.5),
-        errorBorder: _fieldBorder(c.down, 1),
-        focusedErrorBorder: _fieldBorder(c.down, 1.5),
-        hintStyle: text.bodyLarge?.copyWith(color: c.labelTertiary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        border: _fieldBorder(Colors.transparent),
+        enabledBorder: _fieldBorder(Colors.transparent),
+        focusedBorder: _fieldBorder(c.brand.withValues(alpha: 0.4)),
+        errorBorder: _fieldBorder(c.down.withValues(alpha: 0.6)),
+        focusedErrorBorder: _fieldBorder(c.down.withValues(alpha: 0.6)),
+        hintStyle: text.bodyLarge?.copyWith(
+          fontSize: 16,
+          color: c.labelTertiary,
+        ),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: c.brandText,
@@ -365,7 +407,7 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? c.brand : c.fill,
+          (states) => states.contains(WidgetState.selected) ? c.up : c.fill,
         ),
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -390,14 +432,13 @@ class AppTheme {
     );
   }
 
-  static OutlineInputBorder _fieldBorder(Color color, double width) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(controlRadius),
-        borderSide: BorderSide(color: color, width: width),
-      );
+  static OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(controlRadius),
+    borderSide: BorderSide(color: color),
+  );
 
-  /// The site's type scale (DESIGN.md › Typography) on the iOS sizes: titles
-  /// in Poppins, the rest in the platform's own font.
+  /// The site's type scale (DESIGN.md › Typography): titles in Poppins, the
+  /// rest in SF Pro on Apple platforms and Inter elsewhere.
   static TextTheme _textTheme(TextTheme base, RefetchColors c) {
     TextStyle title(
       double size,
@@ -412,7 +453,7 @@ class AppTheme {
       letterSpacing: tracking,
       color: c.label,
     );
-    // Built on the platform's own style so a null family keeps SF / Roboto.
+    // Built on the platform's own style so a null family keeps SF Pro.
     TextStyle body(
       TextStyle? from,
       double size,
@@ -429,14 +470,14 @@ class AppTheme {
     );
 
     return base.copyWith(
-      displaySmall: title(34, FontWeight.w600, 1.2, -0.4), // large-title
-      headlineMedium: title(28, FontWeight.w600, 1.2, -0.3), // title-1
-      headlineSmall: title(22, FontWeight.w600, 1.25, -0.2), // title-2
-      titleLarge: title(20, FontWeight.w600, 1.3, -0.2), // title-3
-      titleMedium: body(base.titleMedium, 17, FontWeight.w600, 1.3),
+      displaySmall: title(34, FontWeight.w700, 1.2, -0.4), // large-title
+      headlineMedium: title(28, FontWeight.w700, 1.2, -0.3), // title-1
+      headlineSmall: title(22, FontWeight.w700, 1.25, -0.2), // title-2
+      titleLarge: title(20, FontWeight.w600, 1.3), // title-3
+      titleMedium: body(base.titleMedium, 17, FontWeight.w600, 1.3), // headline
       titleSmall: body(base.titleSmall, 15, FontWeight.w600, 1.3),
-      bodyLarge: body(base.bodyLarge, 17, FontWeight.w400, 1.45),
-      bodyMedium: body(base.bodyMedium, 15, FontWeight.w400, 1.45),
+      bodyLarge: body(base.bodyLarge, 17, FontWeight.w400, 1.45), // body
+      bodyMedium: body(base.bodyMedium, 15, FontWeight.w400, 1.45), // subhead
       bodySmall: body(
         base.bodySmall,
         13,

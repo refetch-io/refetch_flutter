@@ -1,9 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/platform.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/refetch_logo.dart';
 import '../data/feed_repository.dart';
@@ -17,7 +18,6 @@ class FeedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icons = AppIcons.of(context);
     final apple = isApple(context);
     return DefaultTabController(
       length: FeedTab.values.length,
@@ -29,14 +29,14 @@ class FeedScreen extends StatelessWidget {
           actions: [
             IconButton(
               tooltip: 'Submit a story',
-              icon: Icon(icons.compose, size: apple ? 24 : 22),
+              icon: Icon(LucideIcons.squarePen, size: apple ? 24 : 22),
               onPressed: () => context.push('/submit'),
             ),
             // Account works signed out too: it offers sign-in and holds the
             // analytics switch, which signed-out people need as well.
             IconButton(
               tooltip: 'Account',
-              icon: Icon(icons.account, size: apple ? 26 : 24),
+              icon: Icon(LucideIcons.circleUserRound, size: apple ? 26 : 24),
               onPressed: () => context.push('/profile'),
             ),
             const SizedBox(width: AppSpace.xxs),
@@ -99,7 +99,7 @@ class _FeedSegments extends StatelessWidget implements PreferredSizeWidget {
             width: double.infinity,
             child: CupertinoSlidingSegmentedControl<FeedTab>(
               groupValue: selected,
-              thumbColor: c.surface,
+              thumbColor: c.thumb,
               backgroundColor: c.fill,
               onValueChanged: (tab) {
                 if (tab == null) return;

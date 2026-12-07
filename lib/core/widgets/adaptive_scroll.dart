@@ -4,7 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_icons.dart';
+import '../theme/platform.dart';
 import '../theme/app_theme.dart';
 
 /// Insets that keep content clear of the notch and home indicator, and hold
@@ -99,7 +99,7 @@ class AdaptivePage extends StatelessWidget {
           slivers: [
             CupertinoSliverNavigationBar(
               largeTitle: Text(title),
-              backgroundColor: c.bg.withValues(alpha: 0.92),
+              backgroundColor: c.glass,
               border: null,
               trailing: actions.isEmpty
                   ? null
@@ -117,7 +117,7 @@ class AdaptivePage extends StatelessWidget {
   }
 }
 
-/// A switch in the Refetch purple: the native switch on Apple platforms,
+/// A switch in the Refetch `up` green: the native switch on Apple platforms,
 /// the Material 3 one elsewhere. Ticks on change.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({super.key, required this.value, required this.onChanged});
@@ -130,7 +130,7 @@ class AppSwitch extends StatelessWidget {
     final onChanged = this.onChanged;
     return Switch.adaptive(
       value: value,
-      activeTrackColor: context.colors.brand,
+      activeTrackColor: context.colors.up,
       onChanged: onChanged == null
           ? null
           : (value) {
