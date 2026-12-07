@@ -189,4 +189,22 @@ void main() {
     expect(post.channel, isNull);
     expect(post.topics, ['AI']);
   });
+
+  test('busiest hour looks only at hours so far', () {
+    final hours = List.filled(24, 0)
+      ..[2] = 5
+      ..[3] = 7
+      ..[20] = 50;
+    TodayStats at(int hour) => TodayStats(
+      stories: 12,
+      yesterday: 0,
+      hours: hours,
+      hour: hour,
+      comments: 0,
+      channels: 0,
+    );
+    expect(at(3).busiest, (hour: 3, count: 7));
+    expect(at(2).busiest, (hour: 2, count: 5));
+    expect(at(1).busiest, isNull);
+  });
 }

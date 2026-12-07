@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/inset_section.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/channel_repository.dart';
 import '../domain/channel.dart';
 import 'channel_parts.dart';
@@ -58,9 +59,15 @@ class ChannelsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          _ => const SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: CircularProgressIndicator.adaptive()),
+          _ => SliverPadding(
+            padding: readingPadding(context),
+            sliver: SliverToBoxAdapter(
+              child: SkeletonCard(
+                count: 8,
+                indent: AppSpace.l + 32 + AppSpace.m,
+                row: (i) => RowSkeleton(icon: 32, seed: i),
+              ),
+            ),
           ),
         },
       ],

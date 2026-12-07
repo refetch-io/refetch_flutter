@@ -209,3 +209,47 @@ class LabeledField extends StatelessWidget {
     );
   }
 }
+
+/// A dashboard section's title over its cards, level with their edges, with
+/// an optional link to the rest (Beep's `Heading`), in Refetch's title type.
+class SectionHeading extends StatelessWidget {
+  const SectionHeading({super.key, required this.title, this.action});
+
+  final String title;
+  final ({String label, VoidCallback onTap})? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: text.titleLarge),
+            ),
+          ),
+          if (action case final action?)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: action.onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                child: Text(
+                  action.label,
+                  style: text.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: context.colors.brandText,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -37,8 +37,10 @@ class AppIcons {
       _pick(CupertinoIcons.chat_bubble_2, Icons.forum_outlined);
   IconData get reply =>
       _pick(CupertinoIcons.arrowshape_turn_up_left, Icons.reply);
-  IconData get up => _pick(CupertinoIcons.arrow_up, Icons.arrow_upward);
-  IconData get down => _pick(CupertinoIcons.arrow_down, Icons.arrow_downward);
+  IconData get up =>
+      _pick(CupertinoIcons.chevron_up, Icons.keyboard_arrow_up_rounded);
+  IconData get down =>
+      _pick(CupertinoIcons.chevron_down, Icons.keyboard_arrow_down_rounded);
   IconData get lock => _pick(CupertinoIcons.lock, Icons.lock_outline);
   IconData get news => _pick(CupertinoIcons.news, Icons.newspaper);
   IconData get offline => _pick(CupertinoIcons.wifi_slash, Icons.wifi_off);
@@ -52,7 +54,7 @@ class AppIcons {
       _pick(CupertinoIcons.chevron_right, Icons.chevron_right);
   IconData get close => _pick(CupertinoIcons.xmark, Icons.close);
   IconData get globe => _pick(CupertinoIcons.globe, Icons.public);
-  IconData get channels => _pick(CupertinoIcons.number, Icons.tag);
+  IconData get channels => _pick(CupertinoIcons.number_square, Icons.tag);
   IconData get channelsSelected =>
       _pick(CupertinoIcons.number_square_fill, Icons.tag);
   IconData get stats => _pick(CupertinoIcons.chart_bar, Icons.bar_chart);

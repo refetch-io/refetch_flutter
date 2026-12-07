@@ -7,6 +7,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/inset_section.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../channels/data/channel_repository.dart';
 import '../../channels/presentation/channels_screen.dart';
 import '../../topics/data/topic_repository.dart';
@@ -15,14 +16,16 @@ import '../data/stats_repository.dart';
 
 const _tabular = [FontFeature.tabularFigures()];
 
-/// The Stats tab: today on Refetch, what's trending, and where people gather.
+/// The Stats tab, laid out like Beep's Home: today's activity first, then
+/// what's trending and where people gather.
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trending = ref.watch(trendingTopicsProvider).value ?? const [];
-    final popular = ref.watch(channelCatalogProvider).value?.popular(6);
+    final trending = ref.watch(trendingTopicsProvider);
+    final catalog = ref.watch(channelCatalogProvider);
+    final popular = catalog.value?.popular(6);
 
     return AdaptivePage(
       title: 'Stats',
@@ -39,28 +42,44 @@ class StatsScreen extends ConsumerWidget {
           sliver: SliverList.list(
             children: [
               const TodayCard(),
-              if (trending.isNotEmpty) ...[
+              if (trending.isLoading || trending.value?.isNotEmpty == true) ...[
                 const SizedBox(height: AppSpace.xxl),
-                InsetSection(
-                  title: 'Trending today',
-                  children: [
-                    for (final (index, topic) in trending.indexed)
-                      _TopicRow(rank: index + 1, topic: topic),
-                  ],
-                ),
+                const SectionHeading(title: 'Trending today'),
+                if (trending.value case final topics? when topics.isNotEmpty)
+                  InsetSection(
+                    children: [
+                      for (final (index, topic) in topics.indexed)
+                        _TopicRow(rank: index + 1, topic: topic),
+                    ],
+                  )
+                else
+                  SkeletonCard(
+                    count: 5,
+                    row: (i) => RowSkeleton(subtitle: false, seed: i),
+                  ),
               ],
-              if (popular != null && popular.isNotEmpty) ...[
+              if (catalog.isLoading || popular?.isNotEmpty == true) ...[
                 const SizedBox(height: AppSpace.xxl),
-                InsetSection(
+                SectionHeading(
                   title: 'Popular channels',
                   action: (
                     label: 'See all',
                     onTap: () => context.go('/channels'),
                   ),
-                  children: [
-                    for (final channel in popular) ChannelRow(channel: channel),
-                  ],
                 ),
+                if (popular case final channels? when channels.isNotEmpty)
+                  InsetSection(
+                    children: [
+                      for (final channel in channels)
+                        ChannelRow(channel: channel),
+                    ],
+                  )
+                else
+                  SkeletonCard(
+                    count: 4,
+                    indent: AppSpace.l + 32 + AppSpace.m,
+                    row: (i) => RowSkeleton(icon: 32, seed: i),
+                  ),
               ],
             ],
           ),
@@ -86,13 +105,14 @@ class _TopicRow extends StatelessWidget {
         child: Text(
           '$rank',
           textAlign: TextAlign.center,
-          style: text.labelMedium?.copyWith(
+          style: text.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
             fontFeatures: _tabular,
             color: rank <= 3 ? c.brandText : c.labelTertiary,
           ),
         ),
       ),
-      title: '# ${topic.label}',
+      title: topic.label,
       trailing: Text(
         '${topic.articleCount} ${topic.articleCount == 1 ? 'story' : 'stories'}',
         style: text.bodySmall?.copyWith(
@@ -105,8 +125,10 @@ class _TopicRow extends StatelessWidget {
   }
 }
 
+String _hourLabel(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+
 /// Stories shared since midnight UTC, hour by hour, and the conversation
-/// around them (the web's Today widget).
+/// around them: the web's Today widget, laid out as Beep's activity card.
 class TodayCard extends ConsumerWidget {
   const TodayCard({super.key});
 
@@ -116,9 +138,16 @@ class TodayCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final async = ref.watch(todayStatsProvider);
     final stats = async.value;
+    final busiest = stats?.busiest;
+    final detail = stats == null
+        ? (async.hasError ? "Couldn't load today's stats. Pull to retry." : ' ')
+        : busiest == null
+        ? 'Nothing shared yet today'
+        : 'Busiest hour ${_hourLabel(busiest.hour)} · '
+              '${busiest.count} ${busiest.count == 1 ? 'story' : 'stories'}';
 
     return Container(
-      padding: const EdgeInsets.all(AppSpace.l),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: AppTheme.cardDecoration(c),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,54 +156,70 @@ class TodayCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'TODAY',
-                  style: text.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.72,
-                    color: c.labelTertiary,
+                  'Today',
+                  style: text.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: c.labelSecondary,
                   ),
                 ),
               ),
               Text(
                 'Since 00:00 UTC',
-                style: text.labelSmall?.copyWith(color: c.labelTertiary),
+                style: text.bodySmall?.copyWith(color: c.labelTertiary),
               ),
             ],
           ),
           const SizedBox(height: AppSpace.xs),
           SizedBox(
-            height: 44,
+            height: 48,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (stats != null) ...[
+                if (stats == null)
+                  const Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Shimmer(child: Bone(width: 150, height: 34)),
+                    ),
+                  )
+                else ...[
                   Text(
                     '${stats.stories}',
-                    style: text.displaySmall?.copyWith(fontFeatures: _tabular),
+                    style: TextStyle(
+                      fontFamily: AppTheme.display,
+                      fontSize: 40,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -1,
+                      color: c.label,
+                      fontFeatures: _tabular,
+                    ),
                   ),
                   const SizedBox(width: AppSpace.s),
                   Expanded(
-                    child: Text(
-                      stats.stories == 1 ? 'story shared' : 'stories shared',
-                      style: text.bodyMedium?.copyWith(color: c.labelSecondary),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        stats.stories == 1 ? 'story shared' : 'stories shared',
+                        style: text.bodyLarge?.copyWith(
+                          color: c.labelSecondary,
+                        ),
+                      ),
                     ),
                   ),
                   if (stats.change case final change?) _Delta(change: change),
-                ] else
-                  Expanded(
-                    child: Text(
-                      async.hasError
-                          ? "Couldn't load today's stats. Pull to retry."
-                          : 'Counting…',
-                      style: text.bodyMedium?.copyWith(color: c.labelTertiary),
-                    ),
-                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: AppSpace.l),
+          const SizedBox(height: AppSpace.xxs),
+          Text(
+            detail,
+            style: text.bodyMedium?.copyWith(color: c.labelSecondary),
+          ),
+          const SizedBox(height: AppSpace.xl),
           HourBars(hours: stats?.hours, hour: stats?.hour ?? 0),
-          const SizedBox(height: AppSpace.m),
+          const SizedBox(height: AppSpace.l),
           Divider(height: 0.5, color: c.separator),
           const SizedBox(height: AppSpace.m),
           Row(
@@ -204,7 +249,7 @@ class _Delta extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.s,
-          vertical: 2,
+          vertical: 3,
         ),
         decoration: BoxDecoration(
           color: up ? c.upTint : c.fillSecondary,
@@ -217,13 +262,13 @@ class _Delta extends StatelessWidget {
               up
                   ? AppIcons.of(context).trendUp
                   : AppIcons.of(context).trendDown,
-              size: 12,
+              size: 13,
               color: color,
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: 3),
             Text(
               '${change.abs()}%',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: color,
                 fontFeatures: _tabular,
@@ -251,17 +296,25 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             value == null ? '–' : '$value',
-            style: text.titleMedium?.copyWith(fontFeatures: _tabular),
+            style: TextStyle(
+              fontFamily: AppTheme.display,
+              fontSize: 22,
+              height: 1.25,
+              fontWeight: FontWeight.w600,
+              color: c.label,
+              fontFeatures: _tabular,
+            ),
           ),
-          Text(label, style: text.labelSmall?.copyWith(color: c.labelTertiary)),
+          Text(label, style: text.bodySmall?.copyWith(color: c.labelTertiary)),
         ],
       ),
     );
   }
 }
 
-/// The day so far, one bar per UTC hour; hours still ahead are dots.
-/// Bars grow in once the counts arrive.
+/// The day so far, one bar per UTC hour (Beep's activity bars): round tops on
+/// a baseline, the current hour in full brand colour, hours still ahead as
+/// ticks. Stand-in bars pulse while the counts load, then the real ones grow.
 class HourBars extends StatelessWidget {
   const HourBars({super.key, required this.hours, required this.hour});
 
@@ -269,17 +322,63 @@ class HourBars extends StatelessWidget {
   final List<int>? hours;
   final int hour;
 
+  static const height = 96.0;
+
+  /// Stand-in heights while loading, so the pulse has something to run along.
+  static const _sample = [
+    .35, .55, .3, .7, .45, .25, .6, .9, .4, .5, .3, .65, //
+    .45, .75, .5, .35, .6, .4, .3, .55, .7, .45, .35, .5,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bar = dark ? c.brandText : c.brand;
-    final counts = hours ?? List.filled(24, 0);
-    final max = counts.fold(1, (a, b) => a > b ? a : b);
-    final label = Theme.of(context).textTheme.labelSmall?.copyWith(
+    final hours = this.hours;
+    final label = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 12,
       color: c.labelTertiary,
       fontFeatures: _tabular,
     );
+
+    final chart = hours == null
+        ? Shimmer(
+            child: CustomPaint(
+              size: const Size.fromHeight(height),
+              painter: _BarsPainter(
+                shares: _sample,
+                current: -1,
+                grow: 1,
+                bar: c.fill,
+                past: c.fill,
+                tick: c.separator,
+                grid: c.separator,
+              ),
+            ),
+          )
+        : TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutExpo,
+            builder: (context, grow, _) {
+              final top = hours.fold(1, (a, b) => a > b ? a : b);
+              return CustomPaint(
+                size: const Size.fromHeight(height),
+                painter: _BarsPainter(
+                  shares: [
+                    for (var i = 0; i < 24; i++) i > hour ? 0 : hours[i] / top,
+                  ],
+                  current: hour,
+                  grow: grow,
+                  bar: bar,
+                  past: bar.withValues(alpha: dark ? 0.45 : 0.35),
+                  tick: c.separatorStrong,
+                  grid: c.separator,
+                ),
+              );
+            },
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -287,41 +386,10 @@ class HourBars extends StatelessWidget {
         Semantics(
           label: hours == null
               ? 'Stories by hour, loading'
-              : 'Stories by hour: ${counts.take(hour + 1).join(', ')}',
-          child: SizedBox(
-            height: 56,
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(hours == null),
-              tween: Tween(begin: 0, end: hours == null ? 0 : 1),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutExpo,
-              builder: (context, grow, _) => Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < 24; i++) ...[
-                    if (i > 0) const SizedBox(width: 3),
-                    Expanded(
-                      child: Container(
-                        height: i > hour || hours == null
-                            ? 3
-                            : (56 * grow * counts[i] / max).clamp(3, 56),
-                        decoration: BoxDecoration(
-                          color: i > hour || hours == null
-                              ? c.fillSecondary
-                              : i == hour
-                              ? bar
-                              : bar.withValues(alpha: dark ? 0.4 : 0.3),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+              : 'Stories by hour: ${hours.take(hour + 1).join(', ')}',
+          child: chart,
         ),
-        const SizedBox(height: AppSpace.xs),
+        const SizedBox(height: AppSpace.s),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -332,5 +400,76 @@ class HourBars extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _BarsPainter extends CustomPainter {
+  const _BarsPainter({
+    required this.shares,
+    required this.current,
+    required this.grow,
+    required this.bar,
+    required this.past,
+    required this.tick,
+    required this.grid,
+  });
+
+  /// 0–1 per hour; 0 draws a tick on the baseline.
+  final List<double> shares;
+  final int current;
+  final double grow;
+  final Color bar;
+  final Color past;
+  final Color tick;
+  final Color grid;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    final slot = size.width / shares.length;
+    final width = (slot * 0.62).clamp(2.0, 24.0);
+    canvas.drawLine(
+      Offset(0, h - 0.5),
+      Offset(size.width, h - 0.5),
+      Paint()
+        ..color = grid
+        ..strokeWidth = 1,
+    );
+    for (var i = 0; i < shares.length; i++) {
+      final x = i * slot + (slot - width) / 2;
+      final share = shares[i];
+      if (share <= 0) {
+        canvas.drawRect(
+          Rect.fromLTWH(x, h - 3, width, 3),
+          Paint()..color = tick,
+        );
+        continue;
+      }
+      final tall = (share * h * grow).clamp(6.0, h);
+      final radius = Radius.circular(width / 2);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(x, h - tall, width, tall),
+          topLeft: radius,
+          topRight: radius,
+        ),
+        Paint()..color = i == current ? bar : past,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) =>
+      old.grow != grow ||
+      old.current != current ||
+      old.bar != bar ||
+      old.shares.length != shares.length ||
+      !_same(old.shares, shares);
+
+  static bool _same(List<double> a, List<double> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }

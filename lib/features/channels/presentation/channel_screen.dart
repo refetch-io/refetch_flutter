@@ -4,7 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/skeleton.dart';
+import '../../feed/presentation/post_card.dart';
 import '../../feed/data/feed_repository.dart';
 import '../../feed/presentation/feed_page.dart';
 import '../data/channel_repository.dart';
@@ -25,7 +28,16 @@ class ChannelScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: catalog.isLoading
-            ? const Center(child: CircularProgressIndicator.adaptive())
+            ? ListView(
+                padding: readingPadding(context, top: AppSpace.xxs),
+                children: [
+                  SkeletonCard(
+                    count: 6,
+                    indent: PostCard.contentInset(ranked: true),
+                    row: (i) => PostRowSkeleton(seed: i),
+                  ),
+                ],
+              )
             : EmptyState(
                 icon: AppIcons.of(context).error,
                 title: 'Channel not found',

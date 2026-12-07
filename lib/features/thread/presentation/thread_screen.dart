@@ -13,6 +13,8 @@ import '../../../core/theme/platform.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../auth/domain/app_user.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -54,13 +56,14 @@ class ThreadScreen extends ConsumerWidget {
     void compose() => _composeComment(context, ref, user: user);
 
     return Scaffold(
+      extendBody: apple,
       appBar: AppBar(
         actions: [
           if (async.value case final thread?)
             Builder(
-              builder: (buttonContext) => IconButton(
+              builder: (buttonContext) => HeaderButton(
                 tooltip: 'Share',
-                icon: Icon(AppIcons.of(context).share, size: 22),
+                icon: AppIcons.of(context).share,
                 onPressed: () => shareStory(
                   buttonContext,
                   ref,
@@ -84,8 +87,7 @@ class ThreadScreen extends ConsumerWidget {
             )
           : null,
       body: async.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator.adaptive()),
+        loading: () => const _ThreadSkeleton(),
         error: (error, _) => EmptyState(
           icon: errorKind(error) == 'network'
               ? AppIcons.of(context).offline
@@ -491,7 +493,8 @@ class _CommentComposerState extends State<_CommentComposer> {
   }
 }
 
-/// The iOS composer entry: a bar along the bottom that opens the sheet.
+/// The iOS composer entry: a floating glass capsule above the tab bar that
+/// opens the sheet.
 class _CommentBar extends StatelessWidget {
   const _CommentBar({required this.onTap});
 
@@ -500,45 +503,37 @@ class _CommentBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border(top: BorderSide(color: c.separator, width: 0.5)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.l,
+        AppSpace.s,
+        AppSpace.l,
+        AppSpace.s + MediaQuery.paddingOf(context).bottom,
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.l,
-            AppSpace.s,
-            AppSpace.l,
-            AppSpace.s,
-          ),
-          child: Semantics(
-            button: true,
-            label: 'Add a comment',
-            child: GestureDetector(
-              onTap: onTap,
-              child: Container(
-                height: 40,
+      child: Semantics(
+        button: true,
+        label: 'Add a comment',
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Glass(
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.l),
-                decoration: BoxDecoration(
-                  color: c.fillSecondary,
-                  borderRadius: BorderRadius.circular(20),
-                ),
                 child: Row(
                   children: [
                     Icon(
                       AppIcons.of(context).comment,
                       size: 18,
-                      color: c.labelTertiary,
+                      color: c.labelSecondary,
                     ),
                     const SizedBox(width: AppSpace.s),
                     Text(
                       'Add a comment',
                       style: Theme.of(
                         context,
-                      ).textTheme.bodyLarge?.copyWith(color: c.labelTertiary),
+                      ).textTheme.bodyLarge?.copyWith(color: c.labelSecondary),
                     ),
                   ],
                 ),
@@ -546,6 +541,68 @@ class _CommentBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The story card and a few comments while the thread loads.
+class _ThreadSkeleton extends StatelessWidget {
+  const _ThreadSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: readingPadding(context, top: AppSpace.xxs),
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        Shimmer(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpace.l),
+            decoration: AppTheme.cardDecoration(context.colors),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Bone(width: 140, height: 12),
+                SizedBox(height: AppSpace.m),
+                Bone(height: 22),
+                SizedBox(height: AppSpace.s),
+                Bone(width: 220, height: 22),
+                SizedBox(height: AppSpace.m),
+                Bone(width: 180, height: 12),
+                SizedBox(height: AppSpace.l),
+                Bone(height: 96, radius: AppTheme.controlRadius),
+                SizedBox(height: AppSpace.l),
+                Bone(height: 50, radius: 25),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xl),
+        SkeletonCard(count: 3, row: (i) => _CommentSkeleton(seed: i)),
+      ],
+    );
+  }
+}
+
+class _CommentSkeleton extends StatelessWidget {
+  const _CommentSkeleton({required this.seed});
+
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Bone(width: 120, height: 12),
+          const SizedBox(height: AppSpace.s),
+          const Bone(height: 13),
+          const SizedBox(height: 6),
+          Bone(width: 160.0 + seed * 40, height: 13),
+        ],
       ),
     );
   }

@@ -58,9 +58,12 @@ class ChannelIcon extends StatelessWidget {
 
 /// A quiet pill naming the story's channel; tapping opens it.
 class ChannelTag extends ConsumerWidget {
-  const ChannelTag({super.key, required this.post});
+  const ChannelTag({super.key, required this.post, this.padding});
 
   final Post post;
+
+  /// Space around the tag, only when there is one.
+  final EdgeInsets? padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,10 +72,11 @@ class ChannelTag extends ConsumerWidget {
         .value
         ?.forPost(channel: post.channel, topics: post.topics);
     if (channel == null) return const SizedBox.shrink();
-    return Pill(
+    final pill = Pill(
       label: channel.name,
       onTap: () => pushDetail(context, '/channel/${channel.id}'),
     );
+    return padding == null ? pill : Padding(padding: padding!, child: pill);
   }
 }
 

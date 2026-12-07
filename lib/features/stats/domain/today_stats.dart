@@ -28,6 +28,15 @@ class TodayStats {
   /// Change against yesterday by this time, in whole percent; null without
   /// a baseline.
   int? get change => percentChange(stories, yesterday);
+
+  /// The busiest hour so far, or null before the day's first story.
+  ({int hour, int count})? get busiest {
+    ({int hour, int count})? best;
+    for (var i = 0; i <= hour && i < hours.length; i++) {
+      if (hours[i] > (best?.count ?? 0)) best = (hour: i, count: hours[i]);
+    }
+    return best;
+  }
 }
 
 DateTime utcMidnight(DateTime now) {

@@ -38,7 +38,7 @@ class VoteButtons extends ConsumerWidget {
     final fallback = VoteState(count: fallbackCount, currentVote: fallbackVote);
     final state = votes[resourceId] ?? fallback;
     final c = context.colors;
-    final size = compact ? 16.0 : 20.0;
+    final size = compact ? 15.0 : 19.0;
     final countColor = state.isUp
         ? c.up
         : state.isDown
@@ -60,6 +60,7 @@ class VoteButtons extends ConsumerWidget {
           '${state.count}',
           style: TextStyle(
             fontSize: compact ? 12 : 13,
+            height: compact ? 1.25 : 1.4,
             fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
             color: countColor,
@@ -136,7 +137,7 @@ class _VoteIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = size + 14;
+    final box = size + 11;
     return Tooltip(
       message: tooltip,
       child: Material(

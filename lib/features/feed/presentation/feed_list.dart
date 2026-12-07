@@ -9,6 +9,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/error_message.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../vote/data/vote_repository.dart';
@@ -194,9 +195,15 @@ class _FeedListState extends ConsumerState<FeedList>
       return CustomScrollView(
         slivers: [
           ...widget.header,
-          const SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: CircularProgressIndicator.adaptive()),
+          SliverPadding(
+            padding: readingPadding(context),
+            sliver: SliverToBoxAdapter(
+              child: SkeletonCard(
+                count: 8,
+                indent: PostCard.contentInset(ranked: _ranked),
+                row: (i) => PostRowSkeleton(ranked: _ranked, seed: i),
+              ),
+            ),
           ),
         ],
       );
@@ -257,7 +264,9 @@ class _FeedListState extends ConsumerState<FeedList>
                     ),
                     if (!last)
                       Padding(
-                        padding: EdgeInsets.only(left: ranked ? 70 : 46),
+                        padding: EdgeInsets.only(
+                          left: PostCard.contentInset(ranked: ranked),
+                        ),
                         child: const Divider(height: 0.5),
                       ),
                   ],
