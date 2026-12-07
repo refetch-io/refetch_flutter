@@ -8,6 +8,7 @@ import '../../../core/theme/platform.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/refetch_logo.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../past/presentation/past_days.dart';
@@ -32,17 +33,19 @@ class FeedScreen extends StatelessWidget {
           titleSpacing: AppSpace.l,
           title: const RefetchLogo(height: 24),
           actions: [
-            IconButton(
-              tooltip: 'Search',
-              icon: Icon(icons.search, size: apple ? 22 : 24),
-              onPressed: () => context.push('/search'),
-            ),
-            IconButton(
+            // On iOS, search sits beside the floating tab bar.
+            if (!apple)
+              HeaderButton(
+                tooltip: 'Search',
+                icon: icons.search,
+                onPressed: () => context.push('/search'),
+              ),
+            HeaderButton(
               tooltip: 'Submit a story',
-              icon: Icon(icons.compose, size: apple ? 22 : 24),
+              icon: icons.compose,
               onPressed: () => context.push('/submit'),
             ),
-            const SizedBox(width: AppSpace.xxs),
+            const SizedBox(width: AppSpace.s),
           ],
           bottom: apple ? const _FeedSegments() : const _FeedTabs(),
         ),

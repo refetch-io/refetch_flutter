@@ -35,6 +35,11 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     required this.down,
     required this.downTint,
     required this.verifiedChannel,
+    required this.glassFill,
+    required this.glassSheen,
+    required this.glassRim,
+    required this.glassSelected,
+    required this.glassShadow,
   });
 
   /// The logo mark, primary buttons, selection. Same in both themes.
@@ -81,6 +86,13 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
   /// Gold badge on verified channels (`--verified-channel`).
   final Color verifiedChannel;
 
+  /// Liquid Glass (`--lg-*`): the floating tab bar and header buttons.
+  final Color glassFill;
+  final Color glassSheen;
+  final Color glassRim;
+  final Color glassSelected;
+  final List<BoxShadow> glassShadow;
+
   static const light = RefetchColors(
     brand: Color(0xFF4E1CB3),
     brandText: Color(0xFF4E1CB3),
@@ -112,6 +124,19 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     down: Color(0xFFDC2626),
     downTint: Color(0xFFFDEDED),
     verifiedChannel: Color(0xFFE0A100),
+    glassFill: Color(0x80FFFFFF),
+    glassSheen: Color(0x8CFFFFFF),
+    glassRim: Color(0xE6FFFFFF),
+    glassSelected: Color(0x12000000),
+    glassShadow: [
+      BoxShadow(
+        color: Color(0x3D000000),
+        offset: Offset(0, 12),
+        blurRadius: 32,
+        spreadRadius: -10,
+      ),
+      BoxShadow(color: Color(0x12000000), offset: Offset(0, 2), blurRadius: 8),
+    ],
   );
 
   static const dark = RefetchColors(
@@ -142,6 +167,19 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     down: Color(0xFFFF453A),
     downTint: Color(0x24FF453A),
     verifiedChannel: Color(0xFFF2B92B),
+    glassFill: Color(0x662C2A3A),
+    glassSheen: Color(0x1AFFFFFF),
+    glassRim: Color(0x3DFFFFFF),
+    glassSelected: Color(0x1AFFFFFF),
+    glassShadow: [
+      BoxShadow(
+        color: Color(0xB3000000),
+        offset: Offset(0, 14),
+        blurRadius: 36,
+        spreadRadius: -10,
+      ),
+      BoxShadow(color: Color(0x59000000), offset: Offset(0, 2), blurRadius: 8),
+    ],
   );
 
   @override
@@ -179,6 +217,11 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
       down: c(down, other.down),
       downTint: c(downTint, other.downTint),
       verifiedChannel: c(verifiedChannel, other.verifiedChannel),
+      glassFill: c(glassFill, other.glassFill),
+      glassSheen: c(glassSheen, other.glassSheen),
+      glassRim: c(glassRim, other.glassRim),
+      glassSelected: c(glassSelected, other.glassSelected),
+      glassShadow: t < 0.5 ? glassShadow : other.glassShadow,
     );
   }
 }
