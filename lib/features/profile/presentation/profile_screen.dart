@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/inset_section.dart';
@@ -18,7 +18,6 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final icons = AppIcons.of(context);
     const gap = SizedBox(height: AppSpace.xxl);
 
     return AdaptivePage(
@@ -33,7 +32,7 @@ class ProfileScreen extends ConsumerWidget {
                   footer: 'Sign in to vote, comment and get replies.',
                   children: [
                     SectionRow(
-                      icon: icons.person,
+                      icon: LucideIcons.userRound,
                       title: 'Sign in',
                       onTap: () => context.push('/signin'),
                     ),

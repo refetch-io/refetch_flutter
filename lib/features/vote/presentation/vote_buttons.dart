@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/network/error_message.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/vote_state.dart';
@@ -38,7 +38,6 @@ class VoteButtons extends ConsumerWidget {
     final fallback = VoteState(count: fallbackCount, currentVote: fallbackVote);
     final state = votes[resourceId] ?? fallback;
     final c = context.colors;
-    final icons = AppIcons.of(context);
     final size = compact ? 16.0 : 20.0;
     final countColor = state.isUp
         ? c.up
@@ -50,7 +49,7 @@ class VoteButtons extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _VoteIcon(
-          icon: icons.up,
+          icon: LucideIcons.arrowUp,
           tooltip: state.isUp ? 'Remove upvote' : 'Upvote',
           size: size,
           color: state.isUp ? c.up : c.labelTertiary,
@@ -67,7 +66,7 @@ class VoteButtons extends ConsumerWidget {
           ),
         ),
         _VoteIcon(
-          icon: icons.down,
+          icon: LucideIcons.arrowDown,
           tooltip: state.isDown ? 'Remove downvote' : 'Downvote',
           size: size,
           color: state.isDown ? c.down : c.labelTertiary,

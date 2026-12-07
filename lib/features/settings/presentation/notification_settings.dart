@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -7,7 +8,6 @@ import '../../../core/analytics/analytics_service.dart';
 import '../../../core/network/error_message.dart';
 import '../../../core/push/push_providers.dart';
 import '../../../core/push/push_topic.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/inset_section.dart';
 
@@ -127,7 +127,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
       children: [
         if (!_permissionGranted)
           SectionRow(
-            icon: AppIcons.of(context).notificationsOff,
+            icon: LucideIcons.bellOff,
             title: 'Allow notifications',
             onTap: _grantPermission,
           ),

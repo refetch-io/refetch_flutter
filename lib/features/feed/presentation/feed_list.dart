@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,7 +8,6 @@ import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/error_message.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -164,11 +164,10 @@ class _FeedListState extends ConsumerState<FeedList>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final icons = AppIcons.of(context);
 
     if (widget.tab.requiresAuth && ref.watch(currentUserProvider) == null) {
       return EmptyState(
-        icon: icons.lock,
+        icon: LucideIcons.lock,
         title: 'Your stories live here',
         message: 'Sign in to see the stories you have shared.',
         action: FilledButton(
@@ -194,7 +193,7 @@ class _FeedListState extends ConsumerState<FeedList>
             hasScrollBody: false,
             child: widget.tab == FeedTab.mines
                 ? EmptyState(
-                    icon: icons.compose,
+                    icon: LucideIcons.squarePen,
                     title: 'Nothing shared yet',
                     message: 'Stories you submit will show up here.',
                     action: FilledButton(
@@ -203,7 +202,7 @@ class _FeedListState extends ConsumerState<FeedList>
                     ),
                   )
                 : EmptyState(
-                    icon: icons.news,
+                    icon: LucideIcons.newspaper,
                     title: 'No stories right now',
                     message: 'Pull down to check again in a bit.',
                   ),
@@ -304,9 +303,8 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = errorKind(error);
-    final icons = AppIcons.of(context);
     return EmptyState(
-      icon: kind == 'network' ? icons.offline : icons.error,
+      icon: kind == 'network' ? LucideIcons.wifiOff : LucideIcons.circleAlert,
       title: kind == 'network' ? "You're offline" : "Couldn't load stories",
       message: messageForError(
         error,
