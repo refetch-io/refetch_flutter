@@ -11,6 +11,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/inset_section.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../data/channel_repository.dart';
+import '../data/joined_channels.dart';
 import '../domain/channel.dart';
 import 'channel_parts.dart';
 
@@ -21,24 +22,34 @@ class ChannelsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(channelCatalogProvider);
+    final joinedIds = ref.watch(joinedChannelsProvider).value ?? const {};
     return AdaptivePage(
       title: 'Channels',
-      onRefresh: () => ref.refresh(channelCatalogProvider.future),
+      onRefresh: () {
+        ref.invalidate(joinedChannelsProvider);
+        return ref.refresh(channelCatalogProvider.future);
+      },
       slivers: [
         switch (catalog) {
           AsyncData(:final value) => SliverPadding(
             padding: readingPadding(context),
-            sliver: SliverList.separated(
-              itemCount: value.byCategory().length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.xxl),
-              itemBuilder: (context, index) {
-                final group = value.byCategory()[index];
-                return InsetSection(
-                  title: group.category,
-                  children: [
-                    for (final channel in group.channels)
-                      ChannelRow(channel: channel),
-                  ],
+            sliver: Builder(
+              builder: (context) {
+                final groups = _groups(value, joinedIds);
+                return SliverList.separated(
+                  itemCount: groups.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpace.xxl),
+                  itemBuilder: (context, index) {
+                    final group = groups[index];
+                    return InsetSection(
+                      title: group.category,
+                      children: [
+                        for (final channel in group.channels)
+                          ChannelRow(channel: channel),
+                      ],
+                    );
+                  },
                 );
               },
             ),
@@ -73,6 +84,21 @@ class ChannelsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The catalog by category, after the channels the person joined.
+List<({String category, List<Channel> channels})> _groups(
+  ChannelCatalog catalog,
+  Set<String> joinedIds,
+) {
+  final joined = [
+    for (final channel in catalog.channels)
+      if (joinedIds.contains(channel.id)) channel,
+  ];
+  return [
+    if (joined.isNotEmpty) (category: 'Joined', channels: joined),
+    ...catalog.byCategory(),
+  ];
 }
 
 /// A channel with its icon and member count, leading to its page.

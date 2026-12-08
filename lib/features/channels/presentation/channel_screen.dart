@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/network/error_message.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
@@ -9,7 +12,9 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../feed/presentation/post_card.dart';
 import '../../feed/data/feed_repository.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../feed/presentation/feed_page.dart';
+import '../data/joined_channels.dart';
 import '../data/channel_repository.dart';
 import '../domain/channel.dart';
 import 'channel_parts.dart';
@@ -117,6 +122,8 @@ class _ChannelHeader extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpace.s),
+              _JoinButton(channel: channel),
             ],
           ),
           if (channel.description.isNotEmpty) ...[
@@ -146,5 +153,66 @@ class _ChannelHeader extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Join / Joined, switched at once. Signed-out people go to sign in.
+class _JoinButton extends ConsumerWidget {
+  const _JoinButton({required this.channel});
+
+  final Channel channel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final joined = ref.watch(
+      joinedChannelsProvider.select(
+        (ids) => ids.value?.contains(channel.id) ?? false,
+      ),
+    );
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 34)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: AppSpace.l),
+      ),
+    );
+    final label = Text(joined ? 'Joined' : 'Join');
+    void onPressed() => _toggle(context, ref);
+    return joined
+        ? OutlinedButton(style: style, onPressed: onPressed, child: label)
+        : FilledButton(style: style, onPressed: onPressed, child: label);
+  }
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref) async {
+    if (ref.read(currentUserProvider) == null) {
+      context.push('/signin');
+      return;
+    }
+    HapticFeedback.selectionClick();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final joined = await ref
+          .read(joinedChannelsProvider.notifier)
+          .toggle(channel.id);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            joined
+                ? 'Joined ${channel.name}. Its stories now show up in Following.'
+                : 'Left ${channel.name}',
+          ),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            messageForError(
+              error,
+              fallback: 'Couldn’t update your channels. Please try again.',
+            ),
+          ),
+        ),
+      );
+    }
   }
 }
