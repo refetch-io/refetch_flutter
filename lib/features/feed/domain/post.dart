@@ -19,6 +19,8 @@ class Post {
     this.type,
     this.readingTime,
     this.currentVote,
+    this.channel,
+    this.topics = const [],
   });
 
   final String id;
@@ -42,6 +44,12 @@ class Post {
   /// `'up'`, `'down'`, or `null`; filled in from `/api/app/votes`.
   final String? currentVote;
 
+  /// The channel id the story was tagged with, if any.
+  final String? channel;
+
+  /// AI topics, most relevant first.
+  final List<String> topics;
+
   bool get isShow => type == 'show';
 
   /// "3h ago", or null when the row carried no creation time.
@@ -63,6 +71,8 @@ class Post {
     'link',
     'type',
     'readingTime',
+    'channel',
+    'topics',
   ];
 
   /// Builds a post from a TablesDB row's data (which includes `$id` and
@@ -78,6 +88,8 @@ class Post {
     final tldr = row['tldr'];
     final readingTime = row['readingTime'];
     final description = row['description'];
+    final channel = row['channel'];
+    final topics = row['topics'];
     return Post(
       id: '${row[r'$id']}',
       title: '${row['title'] ?? ''}',
@@ -99,6 +111,8 @@ class Post {
           ? readingTime.toInt()
           : null,
       currentVote: currentVote,
+      channel: channel is String && channel.isNotEmpty ? channel : null,
+      topics: topics is List ? topics.whereType<String>().toList() : const [],
     );
   }
 
@@ -117,6 +131,8 @@ class Post {
     type: type,
     readingTime: readingTime,
     currentVote: vote,
+    channel: channel,
+    topics: topics,
   );
 
   /// `https://www.example.com/a` → `example.com`.

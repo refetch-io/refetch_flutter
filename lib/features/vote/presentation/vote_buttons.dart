@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/vote_state.dart';
 import 'vote_controller.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Up/down vote control with the score between, for a post or comment.
 ///
@@ -37,7 +38,7 @@ class VoteButtons extends ConsumerWidget {
     final fallback = VoteState(count: fallbackCount, currentVote: fallbackVote);
     final state = votes[resourceId] ?? fallback;
     final c = context.colors;
-    final size = compact ? 16.0 : 20.0;
+    final size = compact ? 15.0 : 19.0;
     final countColor = state.isUp
         ? c.up
         : state.isDown
@@ -48,7 +49,7 @@ class VoteButtons extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _VoteIcon(
-          icon: LucideIcons.arrowUp,
+          icon: AppIcons.of(context).up,
           tooltip: state.isUp ? 'Remove upvote' : 'Upvote',
           size: size,
           color: state.isUp ? c.up : c.labelTertiary,
@@ -59,13 +60,14 @@ class VoteButtons extends ConsumerWidget {
           '${state.count}',
           style: TextStyle(
             fontSize: compact ? 12 : 13,
+            height: compact ? 1.25 : 1.4,
             fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
             color: countColor,
           ),
         ),
         _VoteIcon(
-          icon: LucideIcons.arrowDown,
+          icon: AppIcons.of(context).down,
           tooltip: state.isDown ? 'Remove downvote' : 'Downvote',
           size: size,
           color: state.isDown ? c.down : c.labelTertiary,
@@ -87,6 +89,7 @@ class VoteButtons extends ConsumerWidget {
       context.push('/signin');
       return;
     }
+    HapticFeedback.selectionClick();
 
     final messenger = ScaffoldMessenger.of(context);
     final analytics = ref.read(analyticsProvider);
@@ -134,7 +137,7 @@ class _VoteIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = size + 14;
+    final box = size + 11;
     return Tooltip(
       message: tooltip,
       child: Material(

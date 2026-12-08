@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_theme.dart';
 
 import '../../vote/presentation/vote_buttons.dart';
 import '../domain/comment.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// Renders a comment and (recursively) its replies, indented by depth.
 class CommentTile extends StatelessWidget {
@@ -81,7 +81,7 @@ class CommentTile extends StatelessWidget {
                           minimumSize: const Size(0, 32),
                           visualDensity: VisualDensity.compact,
                         ),
-                        icon: const Icon(LucideIcons.reply, size: 15),
+                        icon: Icon(AppIcons.of(context).reply, size: 15),
                         label: const Text('Reply'),
                       ),
                     ],

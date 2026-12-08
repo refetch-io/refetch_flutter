@@ -3,7 +3,8 @@
 The app follows the current **refetch.io**. Every brand value below says where
 it came from, so the next rebrand can start from the same sources.
 
-Sources, read on 2026-11-08:
+Sources, read on 2026-11-08 (tokens added on 2026-12-07 from `src/styles/app.css`
+and `src/components/ui/*` in the web repo):
 
 | Source | What it gave |
 | --- | --- |
@@ -49,7 +50,15 @@ From the live CSS (`ThemeExtension` `RefetchColors` in `lib/core/theme/app_theme
 | `label-tertiary` | `#86868B` | `#7A788A` | Meta rows, inactive icons |
 | `label-quaternary` | `#AEAEB2` | `#4F4D5E` | Low ranks |
 | `separator` | black @ 8% | white @ 7% | Hairlines between rows |
-| `fill` | `#767680` @ 12% | white @ 7% | Inputs, secondary buttons |
+| `fill` | `#767680` @ 12% | white @ 7% | Secondary buttons, segmented track |
+| `fill-secondary` | `#767680` @ 8% | white @ 4.5% | Inputs at rest, pressed rows on iOS |
+| `fill-strong` | `#767680` @ 20% | white @ 12% | Pressed secondary buttons |
+| `separator-strong` | black @ 14% | white @ 11% | `ColorScheme.outline` |
+| `surface-raised` | `#FFFFFF` | `#23222D` | Elevated elements |
+| `brand-pressed` | `#43169C` | `#43169C` | Pressed primary buttons |
+| `thumb` | `#FFFFFF` | white @ 16% | Segmented control thumb |
+| `glass` | white @ 72% | `#17161E` @ 66% | iOS large-title bar over content |
+| `shadow-card` | two soft shadows | 1px white @ 4.5% ring | Cards and grouped lists |
 | `up` / `up-tint` | `#16A34A` / `#E9F8EF` | `#30D158` / tint | Upvotes, switches |
 | `down` / `down-tint` | `#DC2626` / `#FDEDED` | `#FF453A` / tint | Downvotes, errors |
 
@@ -75,7 +84,21 @@ DESIGN.md › Typography and the live CSS `--font-display` / `--font-sans`:
   pill buttons (`rounded-full`).
 - Stories sit in one rounded grouped list with inset hairlines (DESIGN.md:
   "Grouped, not boxed"); ranks on Top and Show, the first three in brand.
-- Icons: **Lucide**, as on the site (`lucide_icons_flutter`).
+- Icons: each platform's own set, as in Beep: Cupertino (SF Symbols style) on iOS, Material elsewhere (`AppIcons`).
+- Inputs follow the site's `Input`: `fill-secondary` at rest, the surface and a
+  `brand` @ 40% border when focused; labels above them follow `Field`
+  (footnote, semibold, `label-secondary`). Section captions follow
+  `SectionLabel` (caption-1, semibold, uppercase, `label-tertiary`).
+
+## Native patterns
+
+The layout and controls follow the patterns of Appwrite's Beep app
+(github.com/appwrite/beep), with Refetch's tokens above: 4–32 spacing steps
+(`AppSpace`), 50pt pill buttons, inset grouped settings sections, large titles
+and a segmented control for the feed tabs on iOS, Material 3 tabs, FAB and
+predictive back on Android, the platform's own pull to refresh, switches,
+dialogs and sheets, haptics on votes, tabs, switches and refresh, and a 680
+reading column on tablets. No Beep or Appwrite colours, fonts or marks are used.
 
 ## Voice
 

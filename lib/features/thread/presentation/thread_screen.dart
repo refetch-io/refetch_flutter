@@ -1,15 +1,20 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/network/error_message.dart';
 import '../../../core/share/share_story.dart';
+import '../../../core/theme/platform.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../auth/domain/app_user.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -20,6 +25,10 @@ import '../data/thread_repository.dart';
 import '../domain/comment.dart';
 import 'comment_tile.dart';
 import 'thread_controller.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/router/navigation.dart';
+import '../../channels/presentation/channel_parts.dart';
+import '../../topics/domain/topic.dart';
 
 /// A story with its comment thread and a comment composer.
 class ThreadScreen extends ConsumerWidget {
@@ -43,14 +52,18 @@ class ThreadScreen extends ConsumerWidget {
       }
     });
 
+    final apple = isApple(context);
+    void compose() => _composeComment(context, ref, user: user);
+
     return Scaffold(
+      extendBody: apple,
       appBar: AppBar(
         actions: [
           if (async.value case final thread?)
             Builder(
-              builder: (buttonContext) => IconButton(
+              builder: (buttonContext) => HeaderButton(
                 tooltip: 'Share',
-                icon: const Icon(LucideIcons.share, size: 22),
+                icon: AppIcons.of(context).share,
                 onPressed: () => shareStory(
                   buttonContext,
                   ref,
@@ -59,22 +72,26 @@ class ThreadScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.xxs),
         ],
       ),
-      floatingActionButton: async.hasValue
+      // iOS composes from a bar at the bottom, Android from a FAB.
+      bottomNavigationBar: apple && async.hasValue
+          ? _CommentBar(onTap: compose)
+          : null,
+      floatingActionButton: !apple && async.hasValue
           ? FloatingActionButton.extended(
-              onPressed: () => _composeComment(context, ref, user: user),
-              icon: const Icon(LucideIcons.messageCircle, size: 20),
+              onPressed: compose,
+              icon: Icon(AppIcons.of(context).comment, size: 20),
               label: const Text('Comment'),
             )
           : null,
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _ThreadSkeleton(),
         error: (error, _) => EmptyState(
           icon: errorKind(error) == 'network'
-              ? LucideIcons.wifiOff
-              : LucideIcons.circleAlert,
+              ? AppIcons.of(context).offline
+              : AppIcons.of(context).error,
           title: "Couldn't load this story",
           message: messageForError(
             error,
@@ -86,21 +103,40 @@ class ThreadScreen extends ConsumerWidget {
             child: const Text('Try again'),
           ),
         ),
-        data: (thread) => RefreshIndicator(
-          onRefresh: () async => ref.invalidate(threadProvider(postId)),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-            children: [
-              Card(child: _PostHeader(post: thread.post)),
-              const SizedBox(height: 20),
-              _CommentsSection(
-                comments: thread.comments,
-                total: thread.commentCount,
-                onReply: (parent) =>
-                    _composeComment(context, ref, user: user, parent: parent),
+        data: (thread) => RefreshableScrollView(
+          onRefresh: () async {
+            ref.invalidate(threadProvider(postId));
+            try {
+              await ref.read(threadProvider(postId).future);
+            } catch (_) {
+              // The error state shows it.
+            }
+          },
+          slivers: [
+            SliverPadding(
+              padding: readingPadding(
+                context,
+                top: AppSpace.xxs,
+                bottom: apple ? AppSpace.xxl : 96,
               ),
-            ],
-          ),
+              sliver: SliverList.list(
+                children: [
+                  Card(child: _PostHeader(post: thread.post)),
+                  const SizedBox(height: AppSpace.xl),
+                  _CommentsSection(
+                    comments: thread.comments,
+                    total: thread.commentCount,
+                    onReply: (parent) => _composeComment(
+                      context,
+                      ref,
+                      user: user,
+                      parent: parent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -117,12 +153,19 @@ class ThreadScreen extends ConsumerWidget {
       return;
     }
 
-    final text = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _CommentComposer(replyingTo: parent?.author),
-    );
+    final composer = _CommentComposer(replyingTo: parent?.author);
+    final text = isApple(context)
+        ? await showCupertinoSheet<String>(
+            context: context,
+            scrollableBuilder: (context, _) => composer,
+          )
+        : await showModalBottomSheet<String>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            showDragHandle: true,
+            builder: (context) => composer,
+          );
     if (text == null || text.trim().isEmpty || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
@@ -136,6 +179,7 @@ class ThreadScreen extends ConsumerWidget {
             AnalyticsEvents.commentPosted,
             props: {'post_id': postId, 'is_reply': parent != null},
           );
+      HapticFeedback.lightImpact();
       ref.invalidate(threadProvider(postId));
     } catch (error) {
       messenger.showSnackBar(
@@ -185,30 +229,57 @@ class _PostHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (post.domain.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            SiteFavicon(
-                              domain: post.link ?? post.domain,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                post.domain,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: c.brandText,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            pushDetail(context, '/from/${post.domain}'),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              SiteFavicon(
+                                domain: post.link ?? post.domain,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  post.domain,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: c.brandText,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     Text(post.title, style: theme.textTheme.headlineSmall),
                     const SizedBox(height: 8),
                     Text(meta, style: theme.textTheme.bodySmall),
+                    if (post.isShow ||
+                        post.channel != null ||
+                        post.topics.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (post.isShow)
+                            const Pill(label: 'Show RF', brand: true),
+                          ChannelTag(post: post),
+                          for (final topic in post.topics.take(5))
+                            Pill(
+                              label: '#${topicDisplayLabel(topic)}',
+                              onTap: () => pushDetail(
+                                context,
+                                '/topics/${topicKey(topic)}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -250,7 +321,7 @@ class _PostHeader extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () =>
                     openArticle(context, ref, post, source: 'thread'),
-                icon: const Icon(LucideIcons.externalLink, size: 18),
+                icon: Icon(AppIcons.of(context).openExternal, size: 18),
                 label: const Text('Read article'),
               ),
             ),
@@ -275,10 +346,10 @@ class _CommentsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (comments.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 24),
+      return Padding(
+        padding: const EdgeInsets.only(top: 24),
         child: EmptyState(
-          icon: LucideIcons.messagesSquare,
+          icon: AppIcons.of(context).comments,
           title: 'No comments yet',
           message: 'Start the conversation.',
         ),
@@ -331,32 +402,206 @@ class _CommentComposerState extends State<_CommentComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    final apple = isApple(context);
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final title = widget.replyingTo == null
+        ? 'Add a comment'
+        : 'Reply to ${widget.replyingTo}';
+    final navigator = Navigator.of(context);
+
+    // A sheet header: Cancel and Post on either side of the title on iOS; a
+    // close button and a filled Post on Android.
+    final header = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final post = value.text.trim().isEmpty
+            ? null
+            : () => navigator.pop(_controller.text);
+        return Row(
+          children: [
+            if (apple)
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: navigator.pop,
+                child: const Text('Cancel'),
+              )
+            else
+              IconButton(
+                tooltip: 'Close',
+                icon: Icon(AppIcons.of(context).close),
+                onPressed: navigator.pop,
+              ),
+            const SizedBox(width: AppSpace.s),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: apple ? TextAlign.center : TextAlign.start,
+                style: text.titleMedium,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s),
+            if (apple)
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: post,
+                child: const Text(
+                  'Post',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              )
+            else
+              FilledButton(
+                onPressed: post,
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+                child: const Text('Post'),
+              ),
+          ],
+        );
+      },
+    );
+
+    return Material(
+      color: c.bg,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.l,
+          apple ? AppSpace.s : 0,
+          AppSpace.l,
+          AppSpace.l + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            const SizedBox(height: AppSpace.m),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              minLines: 4,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'What do you think?'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The iOS composer entry: a floating glass capsule above the tab bar that
+/// opens the sheet.
+class _CommentBar extends StatelessWidget {
+  const _CommentBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + viewInsets),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.l,
+        AppSpace.s,
+        AppSpace.l,
+        AppSpace.s + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Semantics(
+        button: true,
+        label: 'Add a comment',
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Glass(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.l),
+                child: Row(
+                  children: [
+                    Icon(
+                      AppIcons.of(context).comment,
+                      size: 18,
+                      color: c.labelSecondary,
+                    ),
+                    const SizedBox(width: AppSpace.s),
+                    Text(
+                      'Add a comment',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyLarge?.copyWith(color: c.labelSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The story card and a few comments while the thread loads.
+class _ThreadSkeleton extends StatelessWidget {
+  const _ThreadSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: readingPadding(context, top: AppSpace.xxs),
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        Shimmer(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpace.l),
+            decoration: AppTheme.cardDecoration(context.colors),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Bone(width: 140, height: 12),
+                SizedBox(height: AppSpace.m),
+                Bone(height: 22),
+                SizedBox(height: AppSpace.s),
+                Bone(width: 220, height: 22),
+                SizedBox(height: AppSpace.m),
+                Bone(width: 180, height: 12),
+                SizedBox(height: AppSpace.l),
+                Bone(height: 96, radius: AppTheme.controlRadius),
+                SizedBox(height: AppSpace.l),
+                Bone(height: 50, radius: 25),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xl),
+        SkeletonCard(count: 3, row: (i) => _CommentSkeleton(seed: i)),
+      ],
+    );
+  }
+}
+
+class _CommentSkeleton extends StatelessWidget {
+  const _CommentSkeleton({required this.seed});
+
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.l),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.replyingTo == null
-                ? 'Add a comment'
-                : 'Reply to ${widget.replyingTo}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            minLines: 3,
-            maxLines: 6,
-            decoration: const InputDecoration(hintText: 'What do you think?'),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(_controller.text),
-            child: const Text('Post'),
-          ),
+          const Bone(width: 120, height: 12),
+          const SizedBox(height: AppSpace.s),
+          const Bone(height: 13),
+          const SizedBox(height: 6),
+          Bone(width: 160.0 + seed * 40, height: 13),
         ],
       ),
     );

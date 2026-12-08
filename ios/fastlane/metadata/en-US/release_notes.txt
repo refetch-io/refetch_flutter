@@ -1,1 +1,1 @@
-Updated Appwrite SDK. Notification stats now follow your analytics setting in Account.
+Browse Channels and Stats from the new tab bar: trending topics, today's activity, search, Past front pages, and topic and site pages. A refreshed Liquid Glass design.

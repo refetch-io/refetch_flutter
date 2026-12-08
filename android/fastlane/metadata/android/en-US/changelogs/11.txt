@@ -1,0 +1,1 @@
+A fresh look that feels at home on Android, with smoother refresh, tabs and settings. Faster and more reliable builds on the latest Appwrite SDK.

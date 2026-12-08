@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/adaptive_scroll.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/skeleton.dart';
+import '../../feed/presentation/post_card.dart';
+import '../../feed/data/feed_repository.dart';
+import '../../feed/presentation/feed_page.dart';
+import '../data/channel_repository.dart';
+import '../domain/channel.dart';
+import 'channel_parts.dart';
+
+/// A channel: what it covers, where its stories come from, and its feed.
+class ChannelScreen extends ConsumerWidget {
+  const ChannelScreen({super.key, required this.channelId});
+
+  final String channelId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(channelCatalogProvider);
+    final channel = catalog.value?.byId(channelId);
+    if (channel == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: catalog.isLoading
+            ? ListView(
+                padding: readingPadding(context, top: AppSpace.xxs),
+                children: [
+                  SkeletonCard(
+                    count: 6,
+                    indent: PostCard.contentInset(ranked: true),
+                    row: (i) => PostRowSkeleton(seed: i),
+                  ),
+                ],
+              )
+            : EmptyState(
+                icon: AppIcons.of(context).error,
+                title: 'Channel not found',
+                message: 'It may have been renamed or removed.',
+              ),
+      );
+    }
+    return FeedPage(
+      title: channel.name,
+      header: _ChannelHeader(channel: channel),
+      feeds: {
+        'Hot': () => PostFeed.channel(channel, hot: true),
+        'New': () => PostFeed.channel(channel, hot: false),
+      },
+    );
+  }
+}
+
+class _ChannelHeader extends ConsumerWidget {
+  const _ChannelHeader({required this.channel});
+
+  final Channel channel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final week = ref.watch(channelWeekCountProvider(channel)).value;
+    final sources = channelSources(channel);
+    final meta = [
+      channel.memberLabel,
+      if (week != null) '$week ${week == 1 ? 'story' : 'stories'} this week',
+    ].join('  ·  ');
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.l),
+      decoration: AppTheme.cardDecoration(c),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ChannelIcon(channel: channel, size: 48),
+              const SizedBox(width: AppSpace.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            channel.name,
+                            style: text.titleLarge,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (channel.verified) ...[
+                          const SizedBox(width: AppSpace.xs),
+                          Tooltip(
+                            message: 'Verified channel',
+                            child: Icon(
+                              AppIcons.of(context).verified,
+                              size: 18,
+                              color: c.verifiedChannel,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      style: text.bodySmall?.copyWith(color: c.labelTertiary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (channel.description.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.m),
+            Text(
+              channel.description,
+              style: text.bodyMedium?.copyWith(color: c.labelSecondary),
+            ),
+          ],
+          if (sources.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.m),
+            Wrap(
+              spacing: AppSpace.xs,
+              runSpacing: AppSpace.xs,
+              children: [
+                for (final source in sources)
+                  Pill(
+                    label: source.label,
+                    onTap: () => launchUrl(
+                      Uri.parse(source.href),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

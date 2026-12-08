@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/analytics/analytics_service.dart';
-import '../../../core/share/share_story.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/site_favicon.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../domain/post.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/router/navigation.dart';
+import '../../channels/presentation/channel_parts.dart';
 
-/// One story row in a feed list (refetch.io `PostRow`): optional rank, vote
-/// control, favicon, title, and a meta line with comments and share. Tapping
-/// opens the thread, whose "Read article" opens the link.
+/// One story row in a feed list, laid out like refetch.io's `PostRow` at
+/// phone widths: rank, a compact vote control, then the title over a meta
+/// line (favicon, site, age, channel, comments). Tapping opens the thread.
 class PostCard extends ConsumerWidget {
   const PostCard({
     super.key,
@@ -31,6 +31,13 @@ class PostCard extends ConsumerWidget {
   /// Where the row is shown, for analytics (`feed_top`, `feed_new`, …).
   final String source;
 
+  static const _rankWidth = 24.0;
+  static const _voteWidth = 32.0;
+
+  /// Where the title starts, so hairlines between rows line up with it.
+  static double contentInset({required bool ranked}) =>
+      AppSpace.s + (ranked ? _rankWidth + AppSpace.xxs : 0) + _voteWidth + 10;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -44,61 +51,70 @@ class PostCard extends ConsumerWidget {
               AnalyticsEvents.storyOpened,
               props: {'post_id': post.id, 'source': source},
             );
-        context.push('/thread/${post.id}');
+        pushDetail(context, '/thread/${post.id}');
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s, 10, AppSpace.l, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (rank != null)
+            if (rank != null) ...[
               SizedBox(
-                width: 24,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    '$rank',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: rank! <= 3 ? c.brandText : c.labelQuaternary,
-                    ),
+                width: _rankWidth,
+                child: Text(
+                  '$rank',
+                  textAlign: TextAlign.right,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: rank! <= 3 ? c.brandText : c.labelQuaternary,
                   ),
                 ),
               ),
-            VoteButtons(
-              resourceId: post.id,
-              resourceType: 'post',
-              fallbackCount: post.count,
-              fallbackVote: post.currentVote,
-              compact: true,
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: SiteFavicon(domain: post.link ?? post.domain, size: 24),
+              const SizedBox(width: AppSpace.xxs),
+            ],
+            SizedBox(
+              width: _voteWidth,
+              child: VoteButtons(
+                resourceId: post.id,
+                resourceType: 'post',
+                fallbackCount: post.count,
+                fallbackVote: post.currentVote,
+                compact: true,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        height: 1.3,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        if (post.isShow)
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: EdgeInsets.only(right: 6),
+                              child: Pill(label: 'Show RF', brand: true),
+                            ),
+                          ),
+                        TextSpan(text: post.title),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    _MetaLine(post: post, source: source),
-                  ],
-                ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.15,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  _MetaLine(post: post),
+                ],
               ),
             ),
-            const SizedBox(width: 12),
           ],
         ),
       ),
@@ -129,56 +145,54 @@ Future<void> openArticle(
   }
 }
 
-class _MetaLine extends ConsumerWidget {
-  const _MetaLine({required this.post, required this.source});
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.post});
 
   final Post post;
-  final String source;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.colors;
     final style = Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(color: c.labelTertiary);
-
-    final parts = <String>[
-      if (post.domain.isNotEmpty) post.domain,
-      if (post.timeAgo != null) post.timeAgo!,
-    ];
+    ).textTheme.bodySmall?.copyWith(color: c.labelSecondary, height: 1.2);
+    final dot = Text('  ·  ', style: style?.copyWith(color: c.labelQuaternary));
 
     return Row(
       children: [
+        SiteFavicon(domain: post.link ?? post.domain, size: 16),
+        const SizedBox(width: AppSpace.xs),
         Flexible(
-          child: Text(
-            parts.join('  ·  '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: post.domain.isEmpty
+                ? null
+                : () => pushDetail(context, '/from/${post.domain}'),
+            child: Text(
+              post.domain.isEmpty ? 'refetch.io' : post.domain,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
           ),
         ),
-        const SizedBox(width: 10),
-        Icon(LucideIcons.messageCircle, size: 13, color: c.labelTertiary),
-        const SizedBox(width: 4),
+        if (post.timeAgo != null) ...[
+          dot,
+          Text(post.timeAgo!, maxLines: 1, style: style),
+        ],
+        if (post.channel != null || post.topics.isNotEmpty)
+          ChannelTag(
+            post: post,
+            padding: const EdgeInsets.only(left: AppSpace.s),
+          ),
+        dot,
+        Icon(AppIcons.of(context).comment, size: 13, color: c.labelSecondary),
+        const SizedBox(width: 3),
         Text(
           '${post.countComments}',
           style: style?.copyWith(
+            fontWeight: FontWeight.w500,
             fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(width: 4),
-        Builder(
-          builder: (buttonContext) => IconButton(
-            tooltip: 'Share',
-            visualDensity: VisualDensity.compact,
-            style: const ButtonStyle(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 36, height: 24),
-            icon: Icon(LucideIcons.share, size: 15, color: c.labelTertiary),
-            onPressed: () =>
-                shareStory(buttonContext, ref, post, source: source),
           ),
         ),
       ],
