@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/inset_section.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../notifications/data/notifications_repository.dart';
 import '../../settings/presentation/notification_settings.dart';
 import '../../settings/presentation/privacy_settings.dart';
 import '../../../core/theme/app_icons.dart';
@@ -18,6 +19,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
     const gap = SizedBox(height: AppSpace.xxl);
 
     return AdaptivePage(
@@ -47,6 +49,12 @@ class ProfileScreen extends ConsumerWidget {
                 gap,
                 InsetSection(
                   children: [
+                    SectionRow(
+                      icon: AppIcons.of(context).bell,
+                      title: 'Notifications',
+                      trailing: unread > 0 ? CountBadge(count: unread) : null,
+                      onTap: () => context.push('/profile/notifications'),
+                    ),
                     SectionRow(
                       icon: AppIcons.of(context).bookmark,
                       title: 'Saved',
@@ -142,6 +150,35 @@ class _ProfileCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An unread count in a brand capsule.
+class CountBadge extends StatelessWidget {
+  const CountBadge({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.brand,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

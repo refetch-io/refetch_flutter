@@ -73,4 +73,5 @@ class AppIcons {
       _pick(CupertinoIcons.bookmark, Symbols.bookmark_rounded);
   IconData get bookmarkSelected =>
       _pick(CupertinoIcons.bookmark_fill, Symbols.bookmark_rounded);
+  IconData get bell => _pick(CupertinoIcons.bell, Symbols.notifications_rounded);
 }
