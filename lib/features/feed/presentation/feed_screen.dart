@@ -12,11 +12,12 @@ import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/refetch_logo.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../past/presentation/past_days.dart';
+import '../../people/data/people_repository.dart';
 import '../data/feed_repository.dart';
 import 'feed_list.dart';
 
 /// Home screen: the Refetch wordmark, search and compose, and the feed tabs
-/// (Top / New / Show / Past / Mines), a segmented control on Apple platforms
+/// (Top / New / Show / Past / Following / Mines), a segmented control on Apple platforms
 /// and Material tabs elsewhere.
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
@@ -54,10 +55,49 @@ class FeedScreen extends StatelessWidget {
             for (final tab in FeedTab.values)
               switch (tab) {
                 FeedTab.past => const PastDays(),
+                FeedTab.following => const _FollowingFeed(),
                 FeedTab.mines => const _MinesFeed(),
                 _ => FeedList(feed: () => PostFeed.home(tab)),
               },
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FollowingFeed extends ConsumerWidget {
+  const _FollowingFeed();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final icons = AppIcons.of(context);
+    return FeedList(
+      requiresAuth: true,
+      api: ApiFeed(
+        name: 'following',
+        load: (page) => ref.read(peopleRepositoryProvider).followingFeed(page),
+      ),
+      signedOut: EmptyState(
+        icon: icons.lock,
+        title: 'Your channels and people',
+        message:
+            'Sign in to see stories from the channels you join and the '
+            'people you follow.',
+        action: FilledButton(
+          onPressed: () => context.push('/signin'),
+          child: const Text('Sign in'),
+        ),
+      ),
+      empty: EmptyState(
+        icon: icons.channels,
+        title: 'Pick a few channels',
+        message:
+            'Join the languages and topics you care about, and their best '
+            'stories will gather here.',
+        action: FilledButton(
+          onPressed: () => context.go('/channels'),
+          child: const Text('Browse channels'),
         ),
       ),
     );

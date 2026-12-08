@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/router/navigation.dart';
 import '../../../core/share/share_story.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/action_sheet.dart';
@@ -26,6 +27,12 @@ Future<void> showStoryActions(
         icon: saved ? icons.bookmarkSelected : icons.bookmark,
         onPressed: () => toggleSave(context, ref, post.id),
       ),
+      if (post.userId case final userId? when userId.isNotEmpty)
+        SheetAction(
+          label: 'View ${post.author}’s profile',
+          icon: icons.person,
+          onPressed: () => pushDetail(context, '/users/$userId'),
+        ),
       SheetAction(
         label: 'Share',
         icon: icons.share,

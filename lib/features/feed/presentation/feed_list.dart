@@ -108,6 +108,7 @@ class _FeedListState extends ConsumerState<FeedList>
 
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
+    if (widget.requiresAuth && ref.read(currentUserProvider) == null) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -204,6 +205,11 @@ class _FeedListState extends ConsumerState<FeedList>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+
+    // Signing in or out swaps whose stories these are.
+    ref.listen(currentUserProvider.select((user) => user?.id), (_, id) {
+      if (widget.requiresAuth && id != null) _refresh();
+    });
 
     if (widget.requiresAuth && ref.watch(currentUserProvider) == null) {
       if (widget.signedOut case final signedOut?) return signedOut;

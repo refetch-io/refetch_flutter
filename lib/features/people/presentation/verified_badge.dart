@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/router/navigation.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/people_repository.dart';
@@ -50,7 +51,7 @@ class VerifiedBadge extends ConsumerWidget {
   }
 }
 
-/// A person's name with their badge.
+/// A person's name with their badge; tapping opens their profile.
 class AuthorName extends StatelessWidget {
   const AuthorName({
     super.key,
@@ -67,7 +68,8 @@ class AuthorName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final userId = this.userId;
+    final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
@@ -80,6 +82,12 @@ class AuthorName extends StatelessWidget {
         ),
         VerifiedBadge(userId: userId, size: badgeSize),
       ],
+    );
+    if (userId == null || userId.isEmpty) return row;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => pushDetail(context, '/users/$userId'),
+      child: row,
     );
   }
 }

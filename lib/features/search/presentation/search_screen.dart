@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/error_message.dart';
 import '../../../core/theme/app_icons.dart';
@@ -11,14 +12,19 @@ import '../../../core/theme/platform.dart';
 import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/inset_section.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../channels/data/channel_repository.dart';
 import '../../channels/domain/channel.dart';
 import '../../channels/presentation/channels_screen.dart';
 import '../../feed/data/feed_repository.dart';
 import '../../feed/domain/post.dart';
 import '../../feed/presentation/post_card.dart';
+import '../../people/data/people_repository.dart';
+import '../../people/domain/person.dart';
+import '../../people/presentation/person_parts.dart';
 
-/// Finds stories by title and channels by name, as the web's command center.
+/// Finds stories by title, and channels and people by name, as the web's
+/// command center.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -31,6 +37,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Timer? _debounce;
   String _term = '';
   List<Post> _stories = const [];
+  List<PersonCard> _people = const [];
   bool _searching = false;
   Object? _error;
 
@@ -53,8 +60,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _error = null;
       _searching = term.isNotEmpty;
       if (term.isEmpty) _stories = const [];
+      _people = const [];
     });
     if (term.isEmpty) return;
+    _searchPeople(term);
     try {
       final stories = await ref.read(feedRepositoryProvider).search(term);
       if (!mounted || term != _term) return;
@@ -71,9 +80,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
+  /// Best effort: stories and channels still show if this fails.
+  Future<void> _searchPeople(String term) async {
+    if (ref.read(currentUserProvider) == null) return;
+    try {
+      final people = await ref.read(peopleRepositoryProvider).search(term);
+      if (!mounted || term != _term) return;
+      setState(() => _people = people);
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final signedIn = ref.watch(currentUserProvider) != null;
+    final peopleRows = [
+      if (!signedIn && _term.length >= 2)
+        SectionRow(
+          icon: AppIcons.of(context).person,
+          title: 'Sign in to find people',
+          onTap: () => context.push('/signin'),
+        )
+      else
+        for (final person in _people) PersonRow(person: person),
+    ];
     final channels = _term.isEmpty
         ? const <Channel>[]
         : (ref.watch(channelCatalogProvider).value?.channels ?? const [])
@@ -113,13 +143,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: EmptyState(
                 icon: AppIcons.of(context).search,
                 title: 'Search Refetch',
-                message: 'Find stories by title, and channels by name.',
+                message:
+                    'Find stories by title, and channels and people by name.',
               ),
             )
           else ...[
             if (channels.isNotEmpty)
               SliverPadding(
-                padding: readingPadding(context, bottom: AppSpace.xl),
+                padding: readingPadding(
+                  context,
+                  bottom: 0,
+                ).copyWith(bottom: AppSpace.xl),
                 sliver: SliverToBoxAdapter(
                   child: InsetSection(
                     title: 'Channels',
@@ -128,6 +162,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ChannelRow(channel: channel),
                     ],
                   ),
+                ),
+              ),
+            if (peopleRows.isNotEmpty)
+              SliverPadding(
+                padding: readingPadding(
+                  context,
+                  bottom: 0,
+                ).copyWith(bottom: AppSpace.xl),
+                sliver: SliverToBoxAdapter(
+                  child: InsetSection(title: 'People', children: peopleRows),
                 ),
               ),
             if (_searching)
@@ -148,7 +192,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                 ),
               )
-            else if (_stories.isEmpty && channels.isEmpty)
+            else if (_stories.isEmpty && channels.isEmpty && peopleRows.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: EmptyState(
