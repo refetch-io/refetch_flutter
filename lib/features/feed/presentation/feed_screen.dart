@@ -33,8 +33,8 @@ class FeedScreen extends StatelessWidget {
           titleSpacing: AppSpace.l,
           title: const RefetchLogo(height: 24),
           actions: [
-            // On iOS, search sits beside the floating tab bar.
-            if (!apple)
+            // The native tab bar carries Search as its own tab.
+            if (!hasNativeTabBar)
               HeaderButton(
                 tooltip: 'Search',
                 icon: icons.search,

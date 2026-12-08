@@ -1,3 +1,5 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart'
+    show AdaptiveNavigationDestination, IOS26NativeTabBar;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +10,6 @@ import '../analytics/analytics_providers.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/platform.dart';
-import 'glass.dart';
 
 /// The bottom tab bar around the Home, Channels, Stats and Account tabs. Each tab keeps
 /// its own stack; tapping the current tab returns it to its first screen.
@@ -39,6 +40,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  // SF Symbols for the native tab bar, in the order of the tabs.
+  static const _symbols = [
+    ('house', 'house.fill'),
+    ('number.square', 'number.square.fill'),
+    ('chart.bar', 'chart.bar.fill'),
+    ('person.crop.circle', 'person.crop.circle.fill'),
+  ];
+
+  void _search() {
+    HapticFeedback.selectionClick();
+    GoRouter.of(context).push('/search');
+  }
+
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
@@ -51,20 +65,50 @@ class _AppShellState extends ConsumerState<AppShell> {
       ('Account', icons.account, icons.accountSelected),
     ];
 
-    if (isApple(context)) {
-      // Content runs under the floating bar; MediaQuery's bottom padding
-      // grows by the bar's height, so lists end clear of it.
+    if (hasNativeTabBar) {
+      // The system UITabBar, in Liquid Glass, with Search as its own tab.
+      // Content runs under it; MediaQuery's bottom padding grows by its
+      // height, so lists end clear of it.
       return Scaffold(
         extendBody: true,
         body: shell,
-        bottomNavigationBar: GlassTabBar(
+        bottomNavigationBar: IOS26NativeTabBar(
+          selectedIndex: shell.currentIndex,
+          tint: c.brandText,
+          onTap: (index) =>
+              index == _symbols.length ? _search() : _select(index),
+          destinations: [
+            for (final (i, (label, _, _)) in tabs.indexed)
+              AdaptiveNavigationDestination(
+                label: label,
+                icon: _symbols[i].$1,
+                selectedIcon: _symbols[i].$2,
+              ),
+            const AdaptiveNavigationDestination(
+              label: 'Search',
+              icon: 'magnifyingglass',
+              isSearch: true,
+            ),
+          ],
+        ),
+      );
+    }
+    if (isApple(context)) {
+      // Older iOS and macOS: the classic translucent bar.
+      return Scaffold(
+        extendBody: true,
+        body: shell,
+        bottomNavigationBar: CupertinoTabBar(
           currentIndex: shell.currentIndex,
           onTap: _select,
-          searchIcon: icons.search,
-          onSearch: () => GoRouter.of(context).push('/search'),
-          tabs: [
+          activeColor: c.brandText,
+          items: [
             for (final (label, icon, selected) in tabs)
-              (label: label, icon: icon, selectedIcon: selected),
+              BottomNavigationBarItem(
+                icon: Icon(icon),
+                activeIcon: Icon(selected),
+                label: label,
+              ),
           ],
         ),
       );
@@ -81,7 +125,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           for (final (label, icon, selected) in tabs)
             NavigationDestination(
               icon: Icon(icon),
-              selectedIcon: Icon(selected, color: c.brandText),
+              selectedIcon: Icon(selected, fill: 1, color: c.brandText),
               label: label,
             ),
         ],

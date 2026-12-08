@@ -1,3 +1,5 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart'
+    show IOS26NativeTabBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -65,7 +67,7 @@ void main() {
     await screenshots.take(tester, 'past');
 
     // Channels, then one channel with its sources and feed.
-    await tester.tap(find.text('Channels'));
+    await openTab(tester, 1, 'Channels');
     await waitFor(tester, find.byType(ChannelRow));
     await screenshots.take(tester, 'channels');
     await tester.tap(find.byType(ChannelRow).first);
@@ -75,15 +77,23 @@ void main() {
     await settle(tester, const Duration(seconds: 1));
 
     // Stats: today's stories by hour, trending topics, popular channels.
-    await tester.tap(find.text('Stats'));
+    await openTab(tester, 2, 'Stats');
     await waitFor(tester, find.textContaining('shared'));
     await screenshots.take(tester, 'stats');
 
     // Account: the privacy switch, reachable without signing in.
-    await tester.tap(find.text('Account'));
+    await openTab(tester, 3, 'Account');
     await waitFor(tester, find.text('Share anonymous usage data'));
     await screenshots.take(tester, 'account');
 
     screenshots.assertCaptured(minimum: 8);
   });
+}
+
+/// Selects a tab. The iOS 26 tab bar is a native view the test can't tap, so
+/// this calls its handler, as a tap on it would.
+Future<void> openTab(WidgetTester tester, int index, String label) async {
+  final native = find.byType(IOS26NativeTabBar);
+  if (native.evaluate().isEmpty) return tester.tap(find.text(label));
+  tester.widget<IOS26NativeTabBar>(native).onTap(index);
 }
