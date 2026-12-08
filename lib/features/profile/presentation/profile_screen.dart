@@ -66,6 +66,16 @@ class ProfileScreen extends ConsumerWidget {
                 const NotificationSettings(),
               ],
               gap,
+              InsetSection(
+                children: [
+                  SectionRow(
+                    icon: AppIcons.of(context).mute,
+                    title: 'Muted',
+                    onTap: () => context.push('/profile/muted'),
+                  ),
+                ],
+              ),
+              gap,
               const PrivacySettings(),
               gap,
               InsetSection(

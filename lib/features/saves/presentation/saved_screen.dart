@@ -22,6 +22,7 @@ class SavedScreen extends ConsumerWidget {
           load: (page) => ref.read(savesRepositoryProvider).list(page),
         ),
         requiresAuth: true,
+        mutes: MuteScope.none,
         signedOut: EmptyState(
           icon: icons.bookmark,
           title: 'Save stories for later',

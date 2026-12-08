@@ -13,6 +13,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../channels/presentation/channel_parts.dart';
 import '../../feed/data/feed_repository.dart';
+import '../../feed/presentation/feed_list.dart' show MuteScope;
 import '../../feed/presentation/feed_page.dart';
 import '../data/people_repository.dart';
 import '../domain/person.dart';
@@ -59,6 +60,7 @@ class UserScreen extends ConsumerWidget {
       title: async.value?.name ?? '',
       header: _ProfileHeader(profile: async.value),
       feeds: {'Stories': () => PostFeed.person(userId)},
+      mutes: MuteScope.none,
     );
   }
 }

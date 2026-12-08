@@ -57,7 +57,10 @@ class FeedScreen extends StatelessWidget {
                 FeedTab.past => const PastDays(),
                 FeedTab.following => const _FollowingFeed(),
                 FeedTab.mines => const _MinesFeed(),
-                _ => FeedList(feed: () => PostFeed.home(tab)),
+                _ => FeedList(
+                  feed: () => PostFeed.home(tab),
+                  mutes: MuteScope.all,
+                ),
               },
           ],
         ),

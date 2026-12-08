@@ -15,6 +15,7 @@ import '../../features/past/presentation/past_days.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/topics/presentation/topic_screen.dart';
+import '../../features/moderation/presentation/mutes_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/people/presentation/people_list_screen.dart';
 import '../../features/people/presentation/user_screen.dart';
@@ -98,6 +99,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'notifications',
                     name: 'notifications',
                     builder: (context, state) => const NotificationsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'muted',
+                    name: 'muted',
+                    builder: (context, state) => const MutesScreen(),
                   ),
                 ],
               ),

@@ -12,6 +12,7 @@ import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../moderation/data/mutes_repository.dart';
 import '../../vote/data/vote_repository.dart';
 import '../../vote/domain/vote_state.dart';
 import '../../vote/presentation/vote_controller.dart';
@@ -19,6 +20,11 @@ import '../data/feed_repository.dart';
 import '../domain/post.dart';
 import 'post_card.dart';
 import '../../../core/theme/app_icons.dart';
+
+/// Which mutes a list applies: the Home feeds hide muted sites, channels,
+/// topics and words too; pages opened on purpose (a channel, a site, someone's
+/// profile) show everything, as on the web.
+enum MuteScope { none, authors, all }
 
 /// Stories the app API pages for the signed-in person, such as Saved.
 class ApiFeed {
@@ -45,6 +51,7 @@ class FeedList extends ConsumerStatefulWidget {
     this.requiresAuth = false,
     this.signedOut,
     this.empty,
+    this.mutes = MuteScope.authors,
   }) : assert((feed == null) != (api == null), 'Give a feed or an api');
 
   /// Called for every page, so time windows stay current.
@@ -58,6 +65,7 @@ class FeedList extends ConsumerStatefulWidget {
   /// Shown signed out when [requiresAuth], in place of the Mines prompt.
   final Widget? signedOut;
   final Widget? empty;
+  final MuteScope mutes;
 
   @override
   ConsumerState<FeedList> createState() => _FeedListState();
@@ -242,7 +250,25 @@ class _FeedListState extends ConsumerState<FeedList>
       );
     }
 
-    if (_posts.isEmpty) {
+    final muted = widget.mutes == MuteScope.none
+        ? null
+        : ref.watch(mutesProvider).value;
+    final posts = muted == null || muted.isEmpty
+        ? _posts
+        : [
+            for (final post in _posts)
+              if (!muted.hides(post, stories: widget.mutes == MuteScope.all))
+                post,
+          ];
+
+    // Mutes hid the whole page: fetch on rather than show "No stories".
+    if (posts.isEmpty && _posts.isNotEmpty && _hasMore && !_loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadMore();
+      });
+    }
+
+    if (posts.isEmpty) {
       return RefreshableScrollView(
         onRefresh: _refresh,
         slivers: [
@@ -272,12 +298,12 @@ class _FeedListState extends ConsumerState<FeedList>
         SliverPadding(
           padding: readingPadding(context, bottom: 0),
           sliver: SliverList.builder(
-            itemCount: _posts.length,
+            itemCount: posts.length,
             itemBuilder: (context, index) {
               // One rounded card for the whole list, with hairlines between
               // rows (an inset grouped list).
               final first = index == 0;
-              final last = index == _posts.length - 1;
+              final last = index == posts.length - 1;
               const r = Radius.circular(AppTheme.cardRadius);
               return Container(
                 decoration: BoxDecoration(
@@ -291,7 +317,7 @@ class _FeedListState extends ConsumerState<FeedList>
                 child: Column(
                   children: [
                     PostCard(
-                      post: _posts[index],
+                      post: posts[index],
                       rank: ranked ? index + 1 : null,
                       source: 'feed_$_name',
                     ),
