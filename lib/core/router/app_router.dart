@@ -16,6 +16,7 @@ import '../../features/search/presentation/search_screen.dart';
 import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/topics/presentation/topic_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/saves/presentation/saved_screen.dart';
 import '../../features/submit/presentation/submit_screen.dart';
 import '../../features/thread/presentation/thread_screen.dart';
 
@@ -83,6 +84,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/profile',
                 name: 'account',
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  ..._detailRoutes('account'),
+                  GoRoute(
+                    path: 'saved',
+                    name: 'saved',
+                    builder: (context, state) => const SavedScreen(),
+                  ),
+                ],
               ),
             ],
           ),

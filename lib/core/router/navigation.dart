@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 /// Tabs whose stacks host detail screens, besides Home at `/`.
-const detailTabs = ['/channels', '/stats'];
+const detailTabs = ['/channels', '/stats', '/profile'];
 
 /// The current tab's root, so a detail opens inside the tab it was tapped in.
 String tabBase(BuildContext context) {

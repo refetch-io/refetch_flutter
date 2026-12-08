@@ -21,6 +21,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../feed/domain/post.dart';
 import '../../feed/presentation/post_card.dart' show openArticle;
 import '../../people/presentation/verified_badge.dart';
+import '../../saves/data/saves_repository.dart';
+import '../../saves/presentation/save_actions.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../data/thread_repository.dart';
 import '../domain/comment.dart';
@@ -60,7 +62,8 @@ class ThreadScreen extends ConsumerWidget {
       extendBody: apple,
       appBar: AppBar(
         actions: [
-          if (async.value case final thread?)
+          if (async.value case final thread?) ...[
+            _SaveButton(postId: thread.post.id),
             Builder(
               builder: (buttonContext) => HeaderButton(
                 tooltip: 'Share',
@@ -73,6 +76,7 @@ class ThreadScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          ],
           const SizedBox(width: AppSpace.xxs),
         ],
       ),
@@ -191,6 +195,26 @@ class ThreadScreen extends ConsumerWidget {
         ),
       );
     }
+  }
+}
+
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({required this.postId});
+
+  final String postId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final icons = AppIcons.of(context);
+    final saved = ref.watch(
+      savesProvider.select((ids) => ids.value?.contains(postId) ?? false),
+    );
+    return HeaderButton(
+      tooltip: saved ? 'Remove from saved' : 'Save for later',
+      icon: saved ? icons.bookmarkSelected : icons.bookmark,
+      filled: saved,
+      onPressed: () => toggleSave(context, ref, postId),
+    );
   }
 }
 

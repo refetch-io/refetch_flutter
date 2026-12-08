@@ -69,4 +69,8 @@ class AppIcons {
   IconData get calendar => _pick(CupertinoIcons.calendar, Symbols.calendar_today_rounded);
   IconData get verified =>
       _pick(CupertinoIcons.checkmark_seal_fill, Symbols.verified_rounded);
+  IconData get bookmark =>
+      _pick(CupertinoIcons.bookmark, Symbols.bookmark_rounded);
+  IconData get bookmarkSelected =>
+      _pick(CupertinoIcons.bookmark_fill, Symbols.bookmark_rounded);
 }

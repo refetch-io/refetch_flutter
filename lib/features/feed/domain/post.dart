@@ -116,6 +116,17 @@ class Post {
     );
   }
 
+  /// Builds a post from the app API's `Post` (the web's `types.ts`), as
+  /// Saved and Following return.
+  factory Post.fromJson(Map<String, dynamic> json) {
+    final vote = json['vote'];
+    return Post.fromRow({
+      ...json,
+      r'$id': json['id'],
+      r'$createdAt': json['createdAt'],
+    }, currentVote: vote == 'up' || vote == 'down' ? vote as String : null);
+  }
+
   Post withVote(String? vote) => Post(
     id: id,
     title: title,
@@ -147,4 +158,23 @@ class Post {
 
   @override
   String toString() => 'Post($id, $title)';
+}
+
+/// A page of stories from the app API (`FeedPage`).
+class PostPage {
+  const PostPage({required this.posts, required this.hasMore});
+
+  factory PostPage.fromJson(Object? json) {
+    if (json is! Map) return const PostPage(posts: [], hasMore: false);
+    return PostPage(
+      posts: [
+        for (final post in json['posts'] as List? ?? const [])
+          if (post is Map<String, dynamic>) Post.fromJson(post),
+      ],
+      hasMore: json['hasMore'] == true,
+    );
+  }
+
+  final List<Post> posts;
+  final bool hasMore;
 }

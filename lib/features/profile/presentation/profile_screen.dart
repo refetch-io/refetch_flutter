@@ -45,6 +45,16 @@ class ProfileScreen extends ConsumerWidget {
               else ...[
                 _ProfileCard(name: user.displayName, email: user.email),
                 gap,
+                InsetSection(
+                  children: [
+                    SectionRow(
+                      icon: AppIcons.of(context).bookmark,
+                      title: 'Saved',
+                      onTap: () => context.push('/profile/saved'),
+                    ),
+                  ],
+                ),
+                gap,
                 const NotificationSettings(),
               ],
               gap,
