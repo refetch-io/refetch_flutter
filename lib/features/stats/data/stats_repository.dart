@@ -5,6 +5,7 @@ import '../../../core/appwrite/appwrite_providers.dart';
 import '../../../core/config/app_config.dart';
 import '../../feed/data/feed_repository.dart';
 import '../domain/today_stats.dart';
+import 'insights_repository.dart';
 
 const _pageSize = 500;
 const _maxPages = 10;
@@ -93,6 +94,12 @@ final statsRepositoryProvider = Provider<StatsRepository>((ref) {
   return StatsRepository(ref.watch(tablesDbProvider));
 });
 
-final todayStatsProvider = FutureProvider<TodayStats>((ref) {
+/// From the app API, which also counts votes; read straight from the tables
+/// when it fails.
+final todayStatsProvider = FutureProvider<TodayStats>((ref) async {
+  try {
+    final stats = await ref.watch(insightsRepositoryProvider).today();
+    if (stats != null) return stats;
+  } catch (_) {}
   return ref.watch(statsRepositoryProvider).today();
 });
