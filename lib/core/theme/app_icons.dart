@@ -69,4 +69,15 @@ class AppIcons {
   IconData get calendar => _pick(CupertinoIcons.calendar, Symbols.calendar_today_rounded);
   IconData get verified =>
       _pick(CupertinoIcons.checkmark_seal_fill, Symbols.verified_rounded);
+  IconData get bookmark =>
+      _pick(CupertinoIcons.bookmark, Symbols.bookmark_rounded);
+  IconData get bookmarkSelected =>
+      _pick(CupertinoIcons.bookmark_fill, Symbols.bookmark_rounded);
+  IconData get bell => _pick(CupertinoIcons.bell, Symbols.notifications_rounded);
+  IconData get mute =>
+      _pick(CupertinoIcons.eye_slash, Symbols.visibility_off_rounded);
+  IconData get unmute => _pick(CupertinoIcons.eye, Symbols.visibility_rounded);
+  IconData get flag => _pick(CupertinoIcons.flag, Symbols.flag_rounded);
+  IconData get more =>
+      _pick(CupertinoIcons.ellipsis, Symbols.more_horiz_rounded);
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../analytics/analytics_providers.dart';
+import '../../features/notifications/data/notifications_repository.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/platform.dart';
@@ -48,6 +49,14 @@ class _AppShellState extends ConsumerState<AppShell> {
     ('person.crop.circle', 'person.crop.circle.fill'),
   ];
 
+  static const _accountTab = 3;
+
+  /// The unread notification count on the Account tab.
+  Widget _badged(int tab, int unread, Widget icon) {
+    if (tab != _accountTab || unread == 0) return icon;
+    return Badge(label: Text(unread > 99 ? '99+' : '$unread'), child: icon);
+  }
+
   void _search() {
     HapticFeedback.selectionClick();
     GoRouter.of(context).push('/search');
@@ -58,6 +67,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final shell = widget.shell;
     final c = context.colors;
     final icons = AppIcons.of(context);
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
     final tabs = [
       ('Home', icons.home, icons.homeSelected),
       ('Channels', icons.channels, icons.channelsSelected),
@@ -83,6 +93,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 label: label,
                 icon: _symbols[i].$1,
                 selectedIcon: _symbols[i].$2,
+                badgeCount: i == _accountTab && unread > 0 ? unread : null,
               ),
             const AdaptiveNavigationDestination(
               label: 'Search',
@@ -103,10 +114,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           onTap: _select,
           activeColor: c.brandText,
           items: [
-            for (final (label, icon, selected) in tabs)
+            for (final (i, (label, icon, selected)) in tabs.indexed)
               BottomNavigationBarItem(
-                icon: Icon(icon),
-                activeIcon: Icon(selected),
+                icon: _badged(i, unread, Icon(icon)),
+                activeIcon: _badged(i, unread, Icon(selected)),
                 label: label,
               ),
           ],
@@ -122,10 +133,14 @@ class _AppShellState extends ConsumerState<AppShell> {
         indicatorColor: c.brandTint,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
-          for (final (label, icon, selected) in tabs)
+          for (final (i, (label, icon, selected)) in tabs.indexed)
             NavigationDestination(
-              icon: Icon(icon),
-              selectedIcon: Icon(selected, fill: 1, color: c.brandText),
+              icon: _badged(i, unread, Icon(icon)),
+              selectedIcon: _badged(
+                i,
+                unread,
+                Icon(selected, fill: 1, color: c.brandText),
+              ),
               label: label,
             ),
         ],

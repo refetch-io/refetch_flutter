@@ -1,1 +1,1 @@
-A new Liquid Glass tab bar on iOS 26, with Search always one tap away.
+Save stories, follow people, join channels and get notifications. New profiles, verified badges, live visitors on Stats, and mute or report from any story.

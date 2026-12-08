@@ -16,6 +16,7 @@ class FeedPage extends StatefulWidget {
     required this.title,
     required this.feeds,
     this.header,
+    this.mutes = MuteScope.authors,
   });
 
   final String title;
@@ -23,6 +24,7 @@ class FeedPage extends StatefulWidget {
   /// Sort label → feed, in switch order. One entry shows no switch.
   final Map<String, PostFeed Function()> feeds;
   final Widget? header;
+  final MuteScope mutes;
 
   @override
   State<FeedPage> createState() => _FeedPageState();
@@ -95,6 +97,7 @@ class _FeedPageState extends State<FeedPage> {
         key: ValueKey(_sort),
         feed: widget.feeds[_sort]!,
         header: top,
+        mutes: widget.mutes,
       ),
     );
   }

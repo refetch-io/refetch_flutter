@@ -14,6 +14,7 @@ enum FeedTab {
   latest('New'),
   show('Show'),
   past('Past'),
+  following('Following'),
   mines('Mines');
 
   const FeedTab(this.label);
@@ -22,7 +23,7 @@ enum FeedTab {
   final String label;
 
   /// Whether this tab requires an authenticated user.
-  bool get requiresAuth => this == FeedTab.mines;
+  bool get requiresAuth => this == FeedTab.mines || this == FeedTab.following;
 
   /// Name used in analytics events.
   String get analyticsName => switch (this) {
@@ -30,6 +31,7 @@ enum FeedTab {
     FeedTab.latest => 'new',
     FeedTab.show => 'show',
     FeedTab.past => 'past',
+    FeedTab.following => 'following',
     FeedTab.mines => 'mines',
   };
 }
@@ -79,6 +81,7 @@ class PostFeed {
   /// Top / New / Show: the last 24 hours. Mines: the user's own stories.
   factory PostFeed.home(FeedTab tab, {String? userId, DateTime? now}) {
     assert(tab != FeedTab.past, 'Past lists days, not stories');
+    assert(tab != FeedTab.following, 'Following comes from the app API');
     if (tab == FeedTab.mines) {
       return PostFeed(
         name: 'mines',
@@ -104,6 +107,13 @@ class PostFeed {
       ],
     );
   }
+
+  /// Someone's stories, newest first, as on their profile.
+  factory PostFeed.person(String userId) => PostFeed(
+    name: 'profile',
+    onTopic: false,
+    queries: [Query.equal('userId', userId), Query.orderDesc(r'$createdAt')],
+  );
 
   /// Stories tagged with the channel, or whose topics match its keywords.
   /// Hot is the week by score, New the month by time.

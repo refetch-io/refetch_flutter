@@ -12,6 +12,7 @@ import '../../../core/widgets/adaptive_scroll.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../moderation/data/mutes_repository.dart';
 import '../../vote/data/vote_repository.dart';
 import '../../vote/domain/vote_state.dart';
 import '../../vote/presentation/vote_controller.dart';
@@ -19,6 +20,22 @@ import '../data/feed_repository.dart';
 import '../domain/post.dart';
 import 'post_card.dart';
 import '../../../core/theme/app_icons.dart';
+
+/// Which mutes a list applies: the Home feeds hide muted sites, channels,
+/// topics and words too; pages opened on purpose (a channel, a site, someone's
+/// profile) show everything, as on the web.
+enum MuteScope { none, authors, all }
+
+/// Stories the app API pages for the signed-in person, such as Saved.
+class ApiFeed {
+  const ApiFeed({required this.name, required this.load});
+
+  /// For analytics, as [PostFeed.name].
+  final String name;
+
+  /// [page] counts from 1.
+  final Future<PostPage> Function(int page) load;
+}
 
 /// A paginated, pull-to-refresh list of stories.
 ///
@@ -28,19 +45,27 @@ import '../../../core/theme/app_icons.dart';
 class FeedList extends ConsumerStatefulWidget {
   const FeedList({
     super.key,
-    required this.feed,
+    this.feed,
+    this.api,
     this.header = const [],
     this.requiresAuth = false,
+    this.signedOut,
     this.empty,
-  });
+    this.mutes = MuteScope.authors,
+  }) : assert((feed == null) != (api == null), 'Give a feed or an api');
 
   /// Called for every page, so time windows stay current.
-  final PostFeed Function() feed;
+  final PostFeed Function()? feed;
+  final ApiFeed? api;
 
   /// Slivers above the stories, such as a channel's header.
   final List<Widget> header;
   final bool requiresAuth;
+
+  /// Shown signed out when [requiresAuth], in place of the Mines prompt.
+  final Widget? signedOut;
   final Widget? empty;
+  final MuteScope mutes;
 
   @override
   ConsumerState<FeedList> createState() => _FeedListState();
@@ -52,6 +77,7 @@ class _FeedListState extends ConsumerState<FeedList>
   final ScrollController _scrollController = ScrollController();
 
   int _offset = 0;
+  int _page = 0;
   bool _loading = false;
   bool _hasMore = true;
   Object? _error;
@@ -90,27 +116,34 @@ class _FeedListState extends ConsumerState<FeedList>
 
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
+    if (widget.requiresAuth && ref.read(currentUserProvider) == null) return;
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      final feed = widget.feed();
-      _ranked = feed.ranked;
-      _name = feed.name;
-      final page = await ref
-          .read(feedRepositoryProvider)
-          .list(feed, limit: AppConfig.feedPageSize, offset: _offset);
+      final List<Post> page;
+      final bool more;
+      if (widget.api case final api?) {
+        _name = api.name;
+        final result = await api.load(_page + 1);
+        page = result.posts;
+        more = result.hasMore;
+      } else {
+        final feed = widget.feed!();
+        _ranked = feed.ranked;
+        _name = feed.name;
+        page = await ref
+            .read(feedRepositoryProvider)
+            .list(feed, limit: AppConfig.feedPageSize, offset: _offset);
+        more = page.length == AppConfig.feedPageSize;
+      }
       ref
           .read(analyticsProvider)
           .track(
             AnalyticsEvents.feedLoaded,
-            props: {
-              'tab': _name,
-              'page': _offset ~/ AppConfig.feedPageSize + 1,
-              'count': page.length,
-            },
+            props: {'tab': _name, 'page': _page + 1, 'count': page.length},
           );
       if (!mounted) return;
       setState(() {
@@ -118,7 +151,8 @@ class _FeedListState extends ConsumerState<FeedList>
         _replace = false;
         _posts.addAll(page);
         _offset += page.length;
-        _hasMore = page.length == AppConfig.feedPageSize;
+        _page++;
+        _hasMore = more;
         _loading = false;
         _initialLoadDone = true;
       });
@@ -133,7 +167,7 @@ class _FeedListState extends ConsumerState<FeedList>
             AnalyticsEvents.feedLoadFailed,
             props: {
               'tab': _name,
-              'page': _offset ~/ AppConfig.feedPageSize + 1,
+              'page': _page + 1,
               'reason': errorKind(error),
             },
           );
@@ -170,6 +204,7 @@ class _FeedListState extends ConsumerState<FeedList>
   Future<void> _refresh() async {
     if (_loading) return;
     _offset = 0;
+    _page = 0;
     _hasMore = true;
     _replace = true;
     await _loadMore();
@@ -179,7 +214,13 @@ class _FeedListState extends ConsumerState<FeedList>
   Widget build(BuildContext context) {
     super.build(context);
 
+    // Signing in or out swaps whose stories these are.
+    ref.listen(currentUserProvider.select((user) => user?.id), (_, id) {
+      if (widget.requiresAuth && id != null) _refresh();
+    });
+
     if (widget.requiresAuth && ref.watch(currentUserProvider) == null) {
+      if (widget.signedOut case final signedOut?) return signedOut;
       return EmptyState(
         icon: AppIcons.of(context).lock,
         title: 'Your stories live here',
@@ -209,7 +250,25 @@ class _FeedListState extends ConsumerState<FeedList>
       );
     }
 
-    if (_posts.isEmpty) {
+    final muted = widget.mutes == MuteScope.none
+        ? null
+        : ref.watch(mutesProvider).value;
+    final posts = muted == null || muted.isEmpty
+        ? _posts
+        : [
+            for (final post in _posts)
+              if (!muted.hides(post, stories: widget.mutes == MuteScope.all))
+                post,
+          ];
+
+    // Mutes hid the whole page: fetch on rather than show "No stories".
+    if (posts.isEmpty && _posts.isNotEmpty && _hasMore && !_loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadMore();
+      });
+    }
+
+    if (posts.isEmpty) {
       return RefreshableScrollView(
         onRefresh: _refresh,
         slivers: [
@@ -239,12 +298,12 @@ class _FeedListState extends ConsumerState<FeedList>
         SliverPadding(
           padding: readingPadding(context, bottom: 0),
           sliver: SliverList.builder(
-            itemCount: _posts.length,
+            itemCount: posts.length,
             itemBuilder: (context, index) {
               // One rounded card for the whole list, with hairlines between
               // rows (an inset grouped list).
               final first = index == 0;
-              final last = index == _posts.length - 1;
+              final last = index == posts.length - 1;
               const r = Radius.circular(AppTheme.cardRadius);
               return Container(
                 decoration: BoxDecoration(
@@ -258,7 +317,7 @@ class _FeedListState extends ConsumerState<FeedList>
                 child: Column(
                   children: [
                     PostCard(
-                      post: _posts[index],
+                      post: posts[index],
                       rank: ranked ? index + 1 : null,
                       source: 'feed_$_name',
                     ),

@@ -15,7 +15,12 @@ import '../../features/past/presentation/past_days.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/stats/presentation/stats_screen.dart';
 import '../../features/topics/presentation/topic_screen.dart';
+import '../../features/moderation/presentation/mutes_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/people/presentation/people_list_screen.dart';
+import '../../features/people/presentation/user_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/saves/presentation/saved_screen.dart';
 import '../../features/submit/presentation/submit_screen.dart';
 import '../../features/thread/presentation/thread_screen.dart';
 
@@ -83,6 +88,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/profile',
                 name: 'account',
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  ..._detailRoutes('account'),
+                  GoRoute(
+                    path: 'saved',
+                    name: 'saved',
+                    builder: (context, state) => const SavedScreen(),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    name: 'notifications',
+                    builder: (context, state) => const NotificationsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'muted',
+                    name: 'muted',
+                    builder: (context, state) => const MutesScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -130,6 +153,23 @@ List<GoRoute> _detailRoutes([String? tab]) {
       name: name('domain'),
       builder: (context, state) =>
           DomainScreen(domain: state.pathParameters['domain']!),
+    ),
+    GoRoute(
+      path: 'users/:id',
+      name: name('user'),
+      builder: (context, state) =>
+          UserScreen(userId: state.pathParameters['id']!),
+      routes: [
+        for (final following in [false, true])
+          GoRoute(
+            path: following ? 'following' : 'followers',
+            name: name(following ? 'user_following' : 'user_followers'),
+            builder: (context, state) => PeopleListScreen(
+              userId: state.pathParameters['id']!,
+              following: following,
+            ),
+          ),
+      ],
     ),
     GoRoute(
       path: 'past/:day',

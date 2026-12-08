@@ -11,6 +11,8 @@ import '../domain/post.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/router/navigation.dart';
 import '../../channels/presentation/channel_parts.dart';
+import '../../saves/data/saves_repository.dart';
+import 'story_actions.dart';
 
 /// One story row in a feed list, laid out like refetch.io's `PostRow` at
 /// phone widths: rank, a compact vote control, then the title over a meta
@@ -42,8 +44,12 @@ class PostCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final c = context.colors;
+    final saved = ref.watch(
+      savesProvider.select((ids) => ids.value?.contains(post.id) ?? false),
+    );
 
     return InkWell(
+      onLongPress: () => showStoryActions(context, ref, post, source: source),
       onTap: () {
         ref
             .read(analyticsProvider)
@@ -111,7 +117,7 @@ class PostCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xs),
-                  _MetaLine(post: post),
+                  _MetaLine(post: post, saved: saved),
                 ],
               ),
             ),
@@ -146,9 +152,10 @@ Future<void> openArticle(
 }
 
 class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.post});
+  const _MetaLine({required this.post, required this.saved});
 
   final Post post;
+  final bool saved;
 
   @override
   Widget build(BuildContext context) {
@@ -195,6 +202,16 @@ class _MetaLine extends StatelessWidget {
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
+        if (saved) ...[
+          dot,
+          Icon(
+            AppIcons.of(context).bookmarkSelected,
+            size: 13,
+            fill: 1,
+            color: c.brandText,
+            semanticLabel: 'Saved',
+          ),
+        ],
       ],
     );
   }

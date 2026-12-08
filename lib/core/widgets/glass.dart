@@ -106,11 +106,15 @@ class HeaderButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.filled = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+
+  /// Draws a Material Symbol filled, for an "on" state.
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +122,7 @@ class HeaderButton extends StatelessWidget {
     if (!isApple(context)) {
       return IconButton(
         tooltip: tooltip,
-        icon: Icon(icon),
+        icon: Icon(icon, fill: filled ? 1 : null),
         onPressed: onPressed,
       );
     }
