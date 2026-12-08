@@ -35,6 +35,8 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     required this.down,
     required this.downTint,
     required this.verifiedChannel,
+    required this.verifiedBot,
+    required this.verifiedRefetcher,
     required this.glassFill,
     required this.glassSheen,
     required this.glassRim,
@@ -86,6 +88,12 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
   /// Gold badge on verified channels (`--verified-channel`).
   final Color verifiedChannel;
 
+  /// Grey badge on Scout (`--verified-bot`).
+  final Color verifiedBot;
+
+  /// Purple badge on verified refetchers (`--verified-refetcher`).
+  final Color verifiedRefetcher;
+
   /// Liquid Glass (`--lg-*`): the floating tab bar and header buttons.
   final Color glassFill;
   final Color glassSheen;
@@ -124,6 +132,8 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     down: Color(0xFFDC2626),
     downTint: Color(0xFFFDEDED),
     verifiedChannel: Color(0xFFE0A100),
+    verifiedBot: Color(0xFF8E8E93),
+    verifiedRefetcher: Color(0xFF4E1CB3),
     glassFill: Color(0x80FFFFFF),
     glassSheen: Color(0x8CFFFFFF),
     glassRim: Color(0xE6FFFFFF),
@@ -167,6 +177,8 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
     down: Color(0xFFFF453A),
     downTint: Color(0x24FF453A),
     verifiedChannel: Color(0xFFF2B92B),
+    verifiedBot: Color(0xFF8E8C9C),
+    verifiedRefetcher: Color(0xFF7C3AED),
     glassFill: Color(0x662C2A3A),
     glassSheen: Color(0x1AFFFFFF),
     glassRim: Color(0x3DFFFFFF),
@@ -217,6 +229,8 @@ class RefetchColors extends ThemeExtension<RefetchColors> {
       down: c(down, other.down),
       downTint: c(downTint, other.downTint),
       verifiedChannel: c(verifiedChannel, other.verifiedChannel),
+      verifiedBot: c(verifiedBot, other.verifiedBot),
+      verifiedRefetcher: c(verifiedRefetcher, other.verifiedRefetcher),
       glassFill: c(glassFill, other.glassFill),
       glassSheen: c(glassSheen, other.glassSheen),
       glassRim: c(glassRim, other.glassRim),

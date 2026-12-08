@@ -20,6 +20,7 @@ import '../../auth/domain/app_user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../feed/domain/post.dart';
 import '../../feed/presentation/post_card.dart' show openArticle;
+import '../../people/presentation/verified_badge.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../data/thread_repository.dart';
 import '../domain/comment.dart';
@@ -204,10 +205,10 @@ class _PostHeader extends ConsumerWidget {
     final c = context.colors;
 
     final meta = [
-      'by ${post.author}',
       if (post.timeAgo != null) post.timeAgo!,
       if (post.readingTime != null) '${post.readingTime} min read',
-    ].join('  ·  ');
+    ].map((part) => '  ·  $part').join();
+    final metaStyle = theme.textTheme.bodySmall;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 16, 16, 16),
@@ -257,7 +258,24 @@ class _PostHeader extends ConsumerWidget {
                       ),
                     Text(post.title, style: theme.textTheme.headlineSmall),
                     const SizedBox(height: 8),
-                    Text(meta, style: theme.textTheme.bodySmall),
+                    Text.rich(
+                      TextSpan(
+                        style: metaStyle,
+                        children: [
+                          const TextSpan(text: 'by '),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: AuthorName(
+                              name: post.author,
+                              userId: post.userId,
+                              style: metaStyle,
+                              badgeSize: 13,
+                            ),
+                          ),
+                          TextSpan(text: meta),
+                        ],
+                      ),
+                    ),
                     if (post.isShow ||
                         post.channel != null ||
                         post.topics.isNotEmpty) ...[

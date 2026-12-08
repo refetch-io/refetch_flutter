@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
+import '../../people/presentation/verified_badge.dart';
 import '../../vote/presentation/vote_buttons.dart';
 import '../domain/comment.dart';
 import '../../../core/theme/app_icons.dart';
@@ -61,9 +62,13 @@ class CommentTile extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            comment.author,
-                            style: theme.textTheme.labelMedium,
+                          Flexible(
+                            child: AuthorName(
+                              name: comment.author,
+                              userId: comment.userId,
+                              style: theme.textTheme.labelMedium,
+                              badgeSize: 13,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Text(
