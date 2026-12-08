@@ -1,0 +1,1 @@
+Icons now use Material Symbols throughout, for a cleaner look that matches Android.
