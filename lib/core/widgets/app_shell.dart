@@ -125,7 +125,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           for (final (label, icon, selected) in tabs)
             NavigationDestination(
               icon: Icon(icon),
-              selectedIcon: Icon(selected, color: c.brandText),
+              selectedIcon: Icon(selected, fill: 1, color: c.brandText),
               label: label,
             ),
         ],

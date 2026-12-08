@@ -102,6 +102,7 @@ class _ChannelHeader extends ConsumerWidget {
                             child: Icon(
                               AppIcons.of(context).verified,
                               size: 18,
+                              fill: 1,
                               color: c.verifiedChannel,
                             ),
                           ),
